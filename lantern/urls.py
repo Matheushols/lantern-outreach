@@ -65,6 +65,7 @@ urlpatterns = [
     path("clients/duplicates/", comparing.duplicates, name="duplicates"),
     path("clients/duplicates/look/", comparing.look_for_duplicates, name="look-for-duplicates"),
     path("clients/duplicates/<int:pk>/", comparing.compare, name="compare"),
+    path("clients/<int:pk>/merges/<int:merge_pk>/undo/", comparing.separate, name="undo-merge"),
     path("clients/new/", clients.new_client, name="new-client"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),

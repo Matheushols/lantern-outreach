@@ -5,8 +5,8 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from lantern.clients.duplicates import find_duplicates, merge
-from lantern.clients.models import DuplicatePair, managed_clients
+from lantern.clients.duplicates import find_duplicates, merge, undo_merge
+from lantern.clients.models import ClientMerge, DuplicatePair, managed_clients
 from lantern.clients.profiles import NotAllowed
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role, User
@@ -58,3 +58,13 @@ def compare(request: StaffRequest, pk: int) -> HttpResponse:
     for client in (pair.first, pair.second):
         AuditEntry.record(request.user, "opened", client)
     return render(request, "clients/compare.html", {"pair": pair})
+
+
+@only_program_managers
+@require_POST
+def separate(request: StaffRequest, pk: int, merge_pk: int) -> HttpResponse:
+    client = get_object_or_404(managed_clients(request.user), pk=pk)
+    merges = ClientMerge.objects.filter(merged__in=client.family(), undone_at=None)
+    undo_merge(get_object_or_404(merges, pk=merge_pk), request.user)
+    messages.success(request, "The profiles are separate again.")
+    return redirect("client", pk)

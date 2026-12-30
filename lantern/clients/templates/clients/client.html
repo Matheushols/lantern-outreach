@@ -29,6 +29,15 @@
   {% endif %}
 </section>
 </div>
+{% if merges %}
+<h2>Merged profiles</h2>
+<ul class="plain card">
+  {% for merge in merges %}
+  <li class="row spread"><span>{{ merge.merged }} <span class="soft">number {{ merge.merged_id }}, since {{ merge.merged_at|date:"j M Y" }}</span></span>
+  {% if "program_manager" in user.roles %}<form method="post" action="{% url 'undo-merge' client.pk merge.pk %}">{% csrf_token %}<button class="quiet">Separate</button></form>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
 <div class="row spread"><h2>Encounters</h2><a class="button quiet" href="{% url 'find-encounters' client.pk %}">Find encounters with the person</a></div>
 <ul class="plain card">
   {% for link in links %}

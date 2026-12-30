@@ -1,8 +1,9 @@
 """Profiles that may be the same person. The decision always belongs to a person."""
 
 from django.db import connection, transaction
+from django.utils import timezone
 
-from lantern.clients.models import Client, ClientMerge, ClientStatus, ConsentScope
+from lantern.clients.models import Client, ClientMerge, ClientStatus, ConsentScope, DuplicatePair
 from lantern.clients.profiles import NotAllowed
 from lantern.organization.models import AuditEntry, User
 
@@ -70,3 +71,33 @@ def _lock(*clients: Client) -> list[Client]:
     keys = [client.pk for client in clients]
     found = Client.objects.select_related("merged_into").in_bulk(keys)
     return [found[key] for key in keys]
+
+
+@transaction.atomic
+def undo_merge(made: ClientMerge, author: User) -> None:
+    """Separates the profiles again, whatever other merges came before or after."""
+    [merged] = _lock(made.merged)
+    active = ClientMerge.objects.filter(pk=made.pk, undone_at=None)
+    if not active.update(undone_at=timezone.now(), undone_by=author):
+        return
+    parents = dict(ClientMerge.objects.filter(undone_at=None).values_list("merged", "kept"))
+
+    def final(key: int) -> int:
+        while key in parents:
+            key = parents[key]
+        return key
+
+    # Those merged into this profile before it was merged itself go back to it.
+    for client in Client.objects.filter(merged_into=merged.merged_into):
+        if client.pk != merged.pk and final(client.pk) == merged.pk:
+            Client.objects.filter(pk=client.pk).update(merged_into=merged)
+    # The consent may have been withdrawn while they were one.
+    status = made.status_before
+    if status == ClientStatus.ACTIVE and not merged.agreed_to(ConsentScope.PROFILE):
+        status = ClientStatus.WITHDRAWN
+    Client.objects.filter(pk=merged.pk).update(status=status, merged_into=None)
+    pair = sorted([made.merged_id, made.kept_id])
+    DuplicatePair.objects.filter(first=pair[0], second=pair[1]).update(
+        decision=DuplicatePair.Decision.WAITING, decided_by=None, decided_at=None
+    )
+    AuditEntry.record(author, "undid", made)

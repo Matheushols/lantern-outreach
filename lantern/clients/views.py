@@ -15,7 +15,14 @@ from lantern.clients.forms import (
     ShareForm,
 )
 from lantern.clients.links import link, settle_hint, undo_link
-from lantern.clients.models import Client, ConsentScope, EncounterLink, LinkOrigin, managed_clients
+from lantern.clients.models import (
+    Client,
+    ClientMerge,
+    ConsentScope,
+    EncounterLink,
+    LinkOrigin,
+    managed_clients,
+)
 from lantern.clients.profiles import (
     NotAllowed,
     consent_again,
@@ -53,6 +60,9 @@ def client_details(request: StaffRequest, pk: int) -> HttpResponse:
         "client": client,
         "consents": client.consents.select_related("recorded_by"),
         "share_form": ShareForm(client),
+        "merges": ClientMerge.objects.filter(
+            merged__in=client.family(), undone_at=None
+        ).select_related("merged"),
         "links": links_seen_by(request.user, client),
     }
     return render(request, "clients/client.html", context)

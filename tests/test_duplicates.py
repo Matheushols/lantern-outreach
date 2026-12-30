@@ -1,10 +1,21 @@
+import contextlib
 from datetime import date
 
 import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 
-from lantern.clients.duplicates import find_duplicates, merge
+from lantern.clients.duplicates import find_duplicates, merge, undo_merge
 from lantern.clients.links import link
-from lantern.clients.models import Client, Consent, ConsentScope, DuplicatePair, LinkOrigin
+from lantern.clients.models import (
+    Client,
+    ClientMerge,
+    ClientStatus,
+    Consent,
+    ConsentScope,
+    DuplicatePair,
+    LinkOrigin,
+)
 from lantern.clients.profiles import NotAllowed, withdraw
 from lantern.organization.models import Program, User
 from tests.conftest import Browser, EncounterFactory, PersonFactory
@@ -102,3 +113,63 @@ def test_a_withdrawal_covers_the_merged_profiles(person: PersonFactory, manager:
     merge(jon, john, manager)
     withdraw(john, ConsentScope.PROFILE, manager)
     assert not Consent.objects.filter(withdrawn_at=None).exists()
+
+
+def state() -> dict[int, tuple[object, ...]]:
+    rows = Client.objects.values_list("pk", "display_name", "status", "merged_into", "programs")
+    return {pk: tuple(rest) for pk, *rest in rows}
+
+
+def test_c05_after_undoing_both_profiles_are_as_before(
+    signed_in: Browser, person: PersonFactory, manager: User
+) -> None:
+    john, jon = person("John"), person("Jon")
+    before = state()
+    made = merge(jon, john, manager)
+    assert state() != before
+    signed_in(manager).post(f"/clients/{john.pk}/merges/{made.pk}/undo/")
+    assert state() == before
+
+
+def test_after_a_withdrawal_a_separated_profile_does_not_return_to_use(
+    person: PersonFactory, manager: User
+) -> None:
+    john, jon = person("John"), person("Jon")
+    made = merge(jon, john, manager)
+    withdraw(john, ConsentScope.PROFILE, manager)
+    undo_merge(made, manager)
+    jon.refresh_from_db()
+    assert jon.status == ClientStatus.WITHDRAWN
+
+
+@settings(
+    max_examples=40, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+)
+@given(
+    steps=st.lists(
+        st.one_of(
+            st.tuples(st.just("merge"), st.integers(0, 4), st.integers(0, 4)),
+            st.tuples(st.just("undo"), st.integers(0, 9)),
+        ),
+        max_size=14,
+    )
+)
+def test_any_sequence_of_merges_can_be_undone(
+    steps: list[tuple[str, ...]], person: PersonFactory, manager: User
+) -> None:
+    Client.objects.all().delete()
+    people = [person(name) for name in "ABCDE"]
+    before = state()
+    active: list[ClientMerge] = []
+    for action, *numbers in steps:
+        if action == "merge":
+            with contextlib.suppress(NotAllowed):
+                active.append(merge(people[numbers[0]], people[numbers[1]], manager))
+        elif active:
+            undo_merge(active.pop(numbers[0] % len(active)), manager)
+        chains = Client.objects.filter(merged_into__merged_into__isnull=False)
+        assert not chains.exists()
+        assert Client.objects.filter(merged_into=None).count() == 5 - len(active)
+    for made in active:
+        undo_merge(made, manager)
+    assert state() == before
