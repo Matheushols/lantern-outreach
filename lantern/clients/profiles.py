@@ -48,11 +48,13 @@ def withdraw(client: Client, scope: ConsentScope, author: User) -> None:
     only in the programs of whoever records the withdrawal.
     """
     client = Client.objects.select_for_update().get(pk=client.pk)
-    ending = client.consents.filter(withdrawn_at=None)
+    family = client.family()  # the person withdraws, however many profiles they had
+    ending = Consent.objects.filter(client__in=family, withdrawn_at=None)
     if scope == ConsentScope.SHARING:
         ending = ending.filter(scope=ConsentScope.SHARING)
         own = author.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
-        client.programs.set(client.programs.filter(pk__in=own))
+        for profile in family:
+            profile.programs.set(profile.programs.filter(pk__in=own))
     else:
         client.status = ClientStatus.WITHDRAWN
         client.save(update_fields=["status"])

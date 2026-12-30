@@ -102,7 +102,7 @@ def new_client(request: StaffRequest) -> HttpResponse:
 def links_seen_by(user: User, client: Client) -> QuerySet[EncounterLink]:
     """A profile may be shared between programs. The encounters of each one are not."""
     visible = Encounter.objects.visible_to(user)
-    links = EncounterLink.objects.filter(client=client, encounter__in=visible)
+    links = EncounterLink.objects.filter(client__in=client.family(), encounter__in=visible)
     return links.select_related(
         "encounter__area", "encounter__shift__program", "linked_by", "undone_by"
     )

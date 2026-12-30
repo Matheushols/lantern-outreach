@@ -5,6 +5,7 @@ from typing import Any
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import TrigramWordSimilarity
 from django.db import models
+from django.db.models.functions import Greatest
 from django.utils import timezone
 
 from lantern.clients.names import normalise
@@ -15,6 +16,7 @@ from lantern.outreach.models import Encounter
 class ClientStatus(models.TextChoices):
     ACTIVE = "active", "Active"
     WITHDRAWN = "withdrawn", "Consent withdrawn"
+    MERGED = "merged", "Merged into another profile"
 
 
 # Low on purpose: a wrong suggestion costs a glance, a missing one costs a second profile.
@@ -22,17 +24,22 @@ LEAST_SIMILARITY = 0.3
 
 
 class ClientQuerySet(models.QuerySet["Client"]):
+    def in_programs(self, programs: models.QuerySet[Program]) -> ClientQuerySet:
+        """Includes who arrived in a program through a profile that was merged later."""
+        merged = models.Q(merged_profiles__programs__in=programs)
+        return self.filter(models.Q(programs__in=programs) | merged)
+
     def visible_to(self, user: User) -> ClientQuerySet:
         """The only door to the clients: those of the programs the user belongs to (R11).
 
         A test fails if a page reads clients in any other way.
         """
-        reachable = Client.objects.filter(programs__in=user.programs())
+        reachable = Client.objects.in_programs(user.programs())
         return self.filter(status=ClientStatus.ACTIVE, pk__in=reachable.values("pk"))
 
     def without_consent(self, user: User) -> ClientQuerySet:
         """Profiles out of daily use. Only program managers reach them, to act on the consent."""
-        reachable = Client.objects.filter(programs__in=user.programs(Role.PROGRAM_MANAGER))
+        reachable = Client.objects.in_programs(user.programs(Role.PROGRAM_MANAGER))
         return self.filter(status=ClientStatus.WITHDRAWN, pk__in=reachable.values("pk"))
 
     def named(self, name: str) -> ClientQuerySet:
@@ -40,7 +47,12 @@ class ClientQuerySet(models.QuerySet["Client"]):
         wanted = normalise(name)
         if not wanted:
             return self.none()
-        similar = self.annotate(similarity=TrigramWordSimilarity(wanted, "search_name"))
+        # The names of merged profiles still lead to the person.
+        names = [TrigramWordSimilarity(wanted, "search_name")]
+        merged = Client.objects.filter(merged_into=models.OuterRef("pk"))
+        merged = merged.annotate(similarity=TrigramWordSimilarity(wanted, "search_name"))
+        best = merged.order_by("-similarity").values("similarity")[:1]
+        similar = self.annotate(similarity=Greatest(*names, models.Subquery(best)))
         return similar.filter(
             models.Q(similarity__gte=LEAST_SIMILARITY) | models.Q(search_name__contains=wanted)
         ).order_by("-similarity", "display_name")
@@ -49,7 +61,7 @@ class ClientQuerySet(models.QuerySet["Client"]):
 def managed_clients(user: User) -> ClientQuerySet:
     """Clients of the programs where the user is a case manager or a program manager."""
     managed = user.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
-    reachable = Client.objects.filter(programs__in=managed)
+    reachable = Client.objects.in_programs(managed)
     return Client.objects.visible_to(user).filter(pk__in=reachable.values("pk"))
 
 
@@ -69,6 +81,10 @@ class Client(models.Model):
         max_length=10, choices=ClientStatus, default=ClientStatus.ACTIVE, editable=False
     )
     programs = models.ManyToManyField(Program, related_name="clients")
+    # Always the final profile, never one that is merged itself.
+    merged_into = models.ForeignKey(
+        "self", models.CASCADE, null=True, editable=False, related_name="merged_profiles"
+    )
     created_at = models.DateTimeField(default=timezone.now, editable=False)
 
     objects = ClientQuerySet.as_manager()
@@ -78,6 +94,12 @@ class Client(models.Model):
         indexes = [
             GinIndex(fields=["search_name"], opclasses=["gin_trgm_ops"], name="similar_names")
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status="merged") ^ models.Q(merged_into=None),
+                name="merged_profiles_point_to_another",
+            )
+        ]
 
     def __str__(self) -> str:
         return self.display_name
@@ -85,6 +107,10 @@ class Client(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.search_name = normalise(self.display_name)
         super().save(*args, **kwargs)
+
+    def family(self) -> ClientQuerySet:
+        """The profile and those merged into it. Each one keeps its own data."""
+        return Client.objects.filter(models.Q(pk=self.pk) | models.Q(merged_into=self.pk))
 
     def agreed_to(self, scope: ConsentScope) -> bool:
         return self.consents.filter(scope=scope, withdrawn_at=None).exists()
@@ -187,3 +213,28 @@ class DuplicatePair(models.Model):
     def decide(self, decision: str, author: User) -> None:
         self.decision, self.decided_by, self.decided_at = decision, author, timezone.now()
         self.save(update_fields=["decision", "decided_by", "decided_at"])
+
+
+class ClientMerge(models.Model):
+    """The decision that two profiles are the same person."""
+
+    kept = models.ForeignKey(Client, models.CASCADE, related_name="+")
+    merged = models.ForeignKey(Client, models.CASCADE, related_name="merges")
+    status_before = models.CharField(max_length=10, choices=ClientStatus)
+    merged_by = models.ForeignKey(User, models.PROTECT, related_name="+")
+    merged_at = models.DateTimeField(default=timezone.now)
+    undone_at = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey(User, models.PROTECT, null=True, related_name="+")
+
+    class Meta:
+        ordering = ["-merged_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["merged"],
+                condition=models.Q(undone_at=None),
+                name="merged_into_one_at_a_time",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.merged_id} into {self.kept_id}"

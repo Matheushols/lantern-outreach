@@ -1,11 +1,13 @@
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import QuerySet
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from lantern.clients.duplicates import find_duplicates
+from lantern.clients.duplicates import find_duplicates, merge
 from lantern.clients.models import DuplicatePair, managed_clients
+from lantern.clients.profiles import NotAllowed
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role, User
 
@@ -41,6 +43,18 @@ def compare(request: StaffRequest, pk: int) -> HttpResponse:
         AuditEntry.record(request.user, "kept apart", pair)
         messages.success(request, "Noted: they are different people. The pair will not return.")
         return redirect("duplicates")
+    if request.method == "POST" and request.POST.get("keep") in {"first", "second"}:
+        keep_first = request.POST["keep"] == "first"
+        kept, merged = (pair.first, pair.second) if keep_first else (pair.second, pair.first)
+        try:
+            with transaction.atomic():
+                merge(merged, kept, request.user)
+                pair.decide(Decision.SAME, request.user)
+        except NotAllowed as problem:
+            messages.error(request, str(problem))
+            return redirect("compare", pk)
+        messages.success(request, "Merged. It can be undone from the profile.")
+        return redirect("client", kept.pk)
     for client in (pair.first, pair.second):
         AuditEntry.record(request.user, "opened", client)
     return render(request, "clients/compare.html", {"pair": pair})

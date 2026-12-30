@@ -6,5 +6,8 @@
   {% include "clients/compared.html" with client=pair.first %}
   {% include "clients/compared.html" with client=pair.second %}
 </div>
-<form method="post" class="card">{% csrf_token %}<button name="decision" value="different" class="quiet">They are different people</button></form>
+<form method="post" class="card row">{% csrf_token %}
+  <button name="keep" value="first">Same person: keep number {{ pair.first.pk }}</button>
+  <button name="keep" value="second">Same person: keep number {{ pair.second.pk }}</button>
+  <button name="decision" value="different" class="quiet">They are different people</button></form>
 {% endblock %}
