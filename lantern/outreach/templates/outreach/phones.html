@@ -1,0 +1,23 @@
+{% extends "organization/base.html" %}
+{% block title %}Phones{% endblock %}
+{% block content %}
+<h1>Phones</h1>
+<p class="soft">Block a phone as soon as it is lost. Its session ends, and nothing it still has can be read or sent.</p>
+<div class="scroll"><table>
+  <thead><tr><th scope="col">Phone</th><th scope="col">First seen</th><th scope="col">Last sync</th><th scope="col">State</th><th scope="col"><span class="soft">Change</span></th></tr></thead>
+  <tbody>
+  {% for phone in phones %}
+  <tr>
+    <td>{{ phone }}</td>
+    <td>{{ phone.first_seen_at|date:"j M Y" }}</td>
+    <td>{{ phone.last_sync_at|date:"j M Y, H:i"|default:"Never" }}</td>
+    <td>{% if phone.blocked_at %}<span class="tag warn">blocked</span>{% else %}<span class="tag good">in use</span>{% endif %}</td>
+    <td><form method="post" action="{% url 'block-phone' phone.pk %}" class="inline">{% csrf_token %}
+      {% if phone.blocked_at %}<button class="quiet" name="action" value="unblock">Use again</button>{% else %}<button class="danger" name="action" value="block">Block</button>{% endif %}
+    </form></td>
+  </tr>
+  {% empty %}<tr><td colspan="5">No phone has opened the field app yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

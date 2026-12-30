@@ -19,6 +19,7 @@
 </header>
 <main>
   <div id="sign-in" class="notice" hidden><p>Sign in to continue.</p><p><a href="{% url 'sign-in' %}?next={% url 'field' %}">Sign in</a></p></div>
+  <div id="blocked" class="notice" hidden><p>This phone was blocked. If you found it or it is yours, talk to your supervisor.</p></div>
   <div id="rejected" class="notice" hidden><p>One or more records need a check. They are safe in the office: tell your supervisor.</p></div>
   <div id="of-others" class="notice" hidden><p>This phone also has records of another person. They have to sign in here to send them.</p></div>
   <div id="no-offline" class="notice" hidden><p>This browser cannot keep the app. It will not open without a connection.</p></div>

@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 from lantern.organization.models import User
 from lantern.outreach.content import EncounterData, InvalidContent
 from lantern.outreach.models import Encounter, RejectedRecord
+from lantern.outreach.phones import asking_phone
 from lantern.outreach.sealing import CannotOpen, open_sealed
 
 NO_CORRECTION = timedelta()
@@ -60,7 +61,9 @@ def receive(envelope: Mapping[str, object], author: User, correction: timedelta)
 def _reject(
     envelope: Mapping[str, object], author: User, correction: timedelta, reason: str
 ) -> str:
-    kept = {part: str(envelope.get(part, ""))[:MOST_CHARACTERS] for part in ENVELOPE}
+    kept = {
+        part: str(envelope.get(part, "")).replace("\0", "")[:MOST_CHARACTERS] for part in ENVELOPE
+    }
     digest = hashlib.sha256(json.dumps(kept).encode()).hexdigest()
     RejectedRecord.objects.get_or_create(
         author=author,
@@ -81,6 +84,9 @@ def sync(request: HttpRequest) -> HttpResponse:
     user = request.user
     if not isinstance(user, User):
         return JsonResponse({"error": "signed out"}, status=401)
+    phone = asking_phone(request)
+    if not phone or phone.blocked_at:
+        return JsonResponse({"error": "blocked" if phone else "unknown phone"}, status=403)
     try:
         body = json.loads(request.body)
         records = body["records"]
@@ -95,4 +101,6 @@ def sync(request: HttpRequest) -> HttpResponse:
         {"id": key, "status": receive(envelope, user, correction)}
         for key, envelope in envelopes.items()
     ]
+    phone.last_sync_at = timezone.now()
+    phone.save(update_fields=["last_sync_at"])
     return JsonResponse({"results": results})

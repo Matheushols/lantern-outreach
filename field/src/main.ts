@@ -72,7 +72,11 @@ async function synchronise(): Promise<void> {
   await navigator.locks.request("sync", { ifAvailable: true }, async (lock) => {
     if (!lock) return;
     const loaded = await loadFieldData();
-    if (loaded.state !== "offline") part("sign-in").hidden = loaded.state === "ready";
+    if (loaded.state !== "offline") {
+      part("sign-in").hidden = loaded.state !== "signed-out";
+      part("blocked").hidden = loaded.state !== "blocked";
+    }
+    if (loaded.state === "blocked") part("encounter").hidden = true;
     if (loaded.state !== "ready") return;
     show(loaded.data);
     const { id } = loaded.data.user;

@@ -173,3 +173,15 @@ def seal(content: dict[str, object]) -> dict[str, str]:
     wrapped = load_der_public_key(b64decode(public_key())).encrypt(key, OAEP_PADDING)
     parts = {"iv": iv, "content": sealed, "wrappedKey": wrapped}
     return {"id": identifier, **{name: b64encode(part).decode() for name, part in parts.items()}}
+
+
+@pytest.fixture
+def phone(signed_in: Browser) -> Browser:
+    """A browser that opened the field app, as every phone does before sending."""
+
+    def open_app(person: User) -> Client:
+        browser = signed_in(person)
+        assert browser.get("/api/field").status_code == 200
+        return browser
+
+    return open_app

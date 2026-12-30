@@ -7,11 +7,11 @@ from tests.test_sync import send
 
 
 @pytest.fixture
-def conflict(signed_in: Browser, worker: User, content: ContentFactory) -> RejectedRecord:
+def conflict(phone: Browser, worker: User, content: ContentFactory) -> RejectedRecord:
     """Two different records with the same identifier. The second is waiting for review."""
     original = content(note="original")
-    send(signed_in(worker), seal(original), seal(original))
-    send(signed_in(worker), seal({**original, "note": "other"}))
+    send(phone(worker), seal(original), seal(original))
+    send(phone(worker), seal({**original, "note": "other"}))
     return RejectedRecord.objects.get()
 
 
@@ -36,13 +36,13 @@ def test_a_supervisor_reads_and_saves_it_apart(
 
 
 def test_a_discarded_record_is_not_saved_when_it_arrives_again(
-    signed_in: Browser, manager: User, worker: User, content: ContentFactory
+    signed_in: Browser, phone: Browser, manager: User, worker: User, content: ContentFactory
 ) -> None:
     record = seal(content(area=999_999))
-    send(signed_in(worker), record)
+    send(phone(worker), record)
     kept = RejectedRecord.objects.get()
     signed_in(manager).post(f"/records-to-review/{kept.pk}/", {"settlement": "discarded"})
-    assert send(signed_in(worker), record) == {record["id"]: "rejected"}
+    assert send(phone(worker), record) == {record["id"]: "rejected"}
     assert RejectedRecord.objects.count() == 1
     assert not Encounter.objects.exists()
 

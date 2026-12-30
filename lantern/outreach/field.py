@@ -16,6 +16,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 
 from lantern.organization.models import Area, Partner, ServiceType, Shift, User
+from lantern.outreach.phones import register, remember
 from lantern.outreach.sealing import public_key
 
 
@@ -69,8 +70,11 @@ def field_data(request: HttpRequest) -> HttpResponse:
     user = request.user
     if not isinstance(user, User):
         return JsonResponse({"error": "signed out"}, status=401)
+    phone = register(request, user)
+    if phone.blocked_at:
+        return JsonResponse({"error": "blocked"}, status=403)
     shifts = Shift.objects.open().filter(workers=user, program__in=user.programs())
-    return JsonResponse(
+    response = JsonResponse(
         {
             "user": {"id": user.pk, "name": user.display_name},
             "shifts": [
@@ -84,3 +88,5 @@ def field_data(request: HttpRequest) -> HttpResponse:
         },
         headers={"Cache-Control": "no-store"},
     )
+    remember(response, phone)
+    return response

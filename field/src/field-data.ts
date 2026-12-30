@@ -24,6 +24,7 @@ export interface Area extends Choice {
 export type Loaded =
   | { state: "ready"; data: FieldData }
   | { state: "signed-out" }
+  | { state: "blocked" }
   | { state: "offline" };
 
 export async function loadFieldData(): Promise<Loaded> {
@@ -35,6 +36,10 @@ export async function loadFieldData(): Promise<Loaded> {
     return { state: "offline" };
   }
   if (response.status === 401 || response.type === "opaqueredirect") return { state: "signed-out" };
+  if (response.status === 403) {
+    await run("settings", "readwrite", (store) => store.delete("field-data"));
+    return { state: "blocked" };
+  }
   if (!response.ok) return { state: "offline" };
   const data = (await response.json()) as FieldData;
   await run("settings", "readwrite", (store) => store.put(data, "field-data"));

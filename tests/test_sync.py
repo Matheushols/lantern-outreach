@@ -23,9 +23,9 @@ def send(browser: Client, *records: object, **extra: object) -> dict[str, str]:
 
 
 def test_f05_the_same_batch_three_times_counts_once(
-    signed_in: Browser, worker: User, content: ContentFactory
+    phone: Browser, worker: User, content: ContentFactory
 ) -> None:
-    browser = signed_in(worker)
+    browser = phone(worker)
     batch = [seal(content()) for _ in range(5)]
     for _ in range(3):
         assert set(send(browser, *batch).values()) == {"saved"}
@@ -33,11 +33,11 @@ def test_f05_the_same_batch_three_times_counts_once(
 
 
 def test_a_record_sealed_again_is_still_the_same(
-    signed_in: Browser, worker: User, content: ContentFactory
+    phone: Browser, worker: User, content: ContentFactory
 ) -> None:
     record = content(note="Blue tent")
     for _ in range(2):
-        assert send(signed_in(worker), seal(record)) == {record["id"]: "saved"}
+        assert send(phone(worker), seal(record)) == {record["id"]: "saved"}
     assert Encounter.objects.count() == 1
 
 
@@ -69,9 +69,9 @@ def test_the_same_record_at_the_same_moment(worker: User, content: ContentFactor
 
 
 def test_f07_the_original_survives_a_record_with_the_same_identifier(
-    signed_in: Browser, worker: User, content: ContentFactory
+    phone: Browser, worker: User, content: ContentFactory
 ) -> None:
-    browser = signed_in(worker)
+    browser = phone(worker)
     original = content(note="original")
     send(browser, seal(original))
     assert send(browser, seal({**original, "note": "other"})) == {original["id"]: "rejected"}
@@ -80,29 +80,29 @@ def test_f07_the_original_survives_a_record_with_the_same_identifier(
 
 
 def test_a_record_of_a_colleague_is_not_attributed_to_whoever_sends_it(
-    signed_in: Browser, staff: StaffFactory, content: ContentFactory, worker: User
+    phone: Browser, staff: StaffFactory, content: ContentFactory, worker: User
 ) -> None:
     record = content(recordedBy=worker.pk)
-    colleague = signed_in(staff(Role.OUTREACH_WORKER))
+    colleague = phone(staff(Role.OUTREACH_WORKER))
     assert send(colleague, seal(record)) == {record["id"]: "rejected"}
     assert not Encounter.objects.exists()
 
 
 def test_a_correction_does_not_disturb_a_late_repetition(
-    signed_in: Browser, worker: User, content: ContentFactory
+    phone: Browser, worker: User, content: ContentFactory
 ) -> None:
     record = seal(content(note="first"))
-    send(signed_in(worker), record)
+    send(phone(worker), record)
     Encounter.objects.update(note="corrected")
-    assert set(send(signed_in(worker), record).values()) == {"saved"}
+    assert set(send(phone(worker), record).values()) == {"saved"}
     assert Encounter.objects.get().note == "corrected"
 
 
 @pytest.mark.parametrize(
     "body", ["", "[]", "{}", '{"records": [1]}', '{"records": 5}', '{"records": []}']
 )
-def test_malformed_requests(signed_in: Browser, worker: User, body: str) -> None:
-    response = signed_in(worker).post("/api/sync", body, content_type="application/json")
+def test_malformed_requests(phone: Browser, worker: User, body: str) -> None:
+    response = phone(worker).post("/api/sync", body, content_type="application/json")
     assert response.status_code == 400
 
 
@@ -114,13 +114,13 @@ def test_requires_signing_in_and_protects_against_forgery(worker: User) -> None:
 
 
 def test_f06_one_invalid_record_does_not_hold_back_the_others(
-    signed_in: Browser, worker: User, content: ContentFactory
+    phone: Browser, worker: User, content: ContentFactory
 ) -> None:
     records = [content() for _ in range(9)]
     invalid = content(area=999_999, note="Blue tent")
     batch = [seal(record) for record in [*records[:4], invalid, *records[4:]]]
     for _ in range(2):
-        answers = send(signed_in(worker), *batch)
+        answers = send(phone(worker), *batch)
         assert answers.pop(invalid["id"]) == "rejected"
         assert list(answers.values()) == ["saved"] * 9
     kept = RejectedRecord.objects.get()
@@ -129,34 +129,34 @@ def test_f06_one_invalid_record_does_not_hold_back_the_others(
 
 
 def test_f04_a_swapped_record_is_kept_for_review(
-    signed_in: Browser, worker: User, content: ContentFactory
+    phone: Browser, worker: User, content: ContentFactory
 ) -> None:
     first, second = seal(content()), seal(content())
     first["id"] = second["id"]
-    assert send(signed_in(worker), first) == {second["id"]: "rejected"}
+    assert send(phone(worker), first) == {second["id"]: "rejected"}
     assert not Encounter.objects.exists()
 
 
 def test_f10_a_wrong_clock_is_corrected_and_both_times_are_kept(
-    signed_in: Browser, worker: User, content: ContentFactory
+    phone: Browser, worker: User, content: ContentFactory
 ) -> None:
     now, wrong = timezone.now(), timedelta(hours=3)
     on_the_phone = now - timedelta(minutes=30) + wrong
     record = seal(content(recordedAt=on_the_phone.isoformat()))
     for sent_later in (timedelta(), timedelta(seconds=9)):
         sent_at = (now + wrong - sent_later).isoformat()
-        assert set(send(signed_in(worker), record, sentAt=sent_at).values()) == {"saved"}
+        assert set(send(phone(worker), record, sentAt=sent_at).values()) == {"saved"}
     saved = Encounter.objects.get()
     assert abs(saved.recorded_at - (now - timedelta(minutes=30))) < timedelta(seconds=30)
     assert saved.phone_recorded_at == on_the_phone
 
 
 def test_a_small_difference_between_clocks_is_left_alone(
-    signed_in: Browser, worker: User, content: ContentFactory
+    phone: Browser, worker: User, content: ContentFactory
 ) -> None:
     record = content()
     send(
-        signed_in(worker),
+        phone(worker),
         seal(record),
         sentAt=(timezone.now() + timedelta(minutes=4)).isoformat(),
     )

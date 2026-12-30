@@ -13,25 +13,18 @@ from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import (
     Area,
     AuditEntry,
-    Membership,
     Partner,
     Role,
     ServiceType,
     Shift,
-    User,
 )
 from lantern.outreach.content import EncounterData, InvalidContent
 from lantern.outreach.models import RejectedRecord
+from lantern.outreach.phones import people_supervised_by
 from lantern.outreach.sealing import CannotOpen, open_sealed
 from lantern.outreach.sync import store
 
 Settlement = RejectedRecord.Settlement
-
-
-def people_supervised_by(user: User) -> set[int]:
-    managed = user.programs(Role.PROGRAM_MANAGER)
-    people = Membership.objects.filter(program__in=managed)
-    return set(people.values_list("user_id", flat=True))
 
 
 @allow(Role.PROGRAM_MANAGER)

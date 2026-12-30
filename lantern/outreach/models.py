@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from datetime import date, timedelta
 from typing import Any
 
@@ -120,3 +121,21 @@ class RejectedRecord(models.Model):
 
     def __str__(self) -> str:
         return self.reason
+
+
+class Phone(models.Model):
+    """A device that opened the field app. A signed cookie tells which one is asking."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    user = models.ForeignKey(User, models.PROTECT, related_name="phones")  # the last to use it
+    kind = models.CharField(max_length=20)
+    session_key = models.CharField(max_length=40)
+    first_seen_at = models.DateTimeField(default=timezone.now)
+    last_sync_at = models.DateTimeField(null=True)
+    blocked_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["user__display_name", "-first_seen_at"]
+
+    def __str__(self) -> str:
+        return f"{self.kind} of {self.user}"
