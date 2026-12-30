@@ -3,7 +3,7 @@
 {% block content %}
 <div class="row spread"><h1>Encounter in {{ encounter.area }}</h1><a class="button quiet" href="{% url 'correct-encounter' encounter.pk %}">Correct</a></div>
 <dl class="card">
-  <dt>Shift</dt><dd>{{ encounter.shift }}</dd>
+  <dt>Shift</dt><dd><a href="{% url 'shift' encounter.shift_id %}">{{ encounter.shift }}</a></dd>
   <dt>Time</dt><dd>{{ encounter.recorded_at|date:"j M Y, H:i" }}</dd>
   <dt>Recorded by</dt><dd>{{ encounter.recorded_by }}</dd>
   <dt>Given</dt><dd>{{ encounter.services.all|join:", "|default:"Nothing recorded" }}</dd>

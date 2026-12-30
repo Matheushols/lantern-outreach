@@ -132,3 +132,20 @@ def test_a_stranger_cannot_open_or_correct(
     browser = signed_in(staff(Role.OUTREACH_WORKER))
     assert browser.get(f"/encounters/{saved.pk}/").status_code == 404
     assert browser.get(f"/encounters/{saved.pk}/correct/").status_code == 404
+
+
+def test_lists_the_encounters_of_a_shift(
+    signed_in: Browser,
+    encounter: EncounterFactory,
+    shift: Shift,
+    worker: User,
+    staff: StaffFactory,
+    socks: ServiceType,
+) -> None:
+    for _ in range(2):
+        encounter(services=[{"type": socks.pk, "quantity": 2}])
+    page = signed_in(worker).get(f"/shifts/{shift.pk}/")
+    assert len(page.context["encounters"]) == 2
+    assert list(page.context["totals"]) == [{"type__name": "Socks", "units": 4}]
+    colleague = signed_in(staff(Role.OUTREACH_WORKER))
+    assert colleague.get(f"/shifts/{shift.pk}/").status_code == 404

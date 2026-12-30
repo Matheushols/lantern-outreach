@@ -31,6 +31,7 @@ urlpatterns = [
     path("shifts/<int:pk>/join/", shifts.join_shift, name="join-shift"),
     path("shifts/<int:pk>/end/", shifts.end_shift, name="end-shift"),
     path("access-log/", audit.access_log, name="access-log"),
+    path("shifts/<int:pk>/", outreach.shift_details, name="shift"),
     path("encounters/<uuid:pk>/", outreach.encounter_details, name="encounter"),
     path("encounters/<uuid:pk>/correct/", outreach.correct_encounter, name="correct-encounter"),
     path("", organization.home, name="home"),

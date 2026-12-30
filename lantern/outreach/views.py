@@ -1,15 +1,30 @@
 from uuid import UUID
 
 from django.contrib import messages
+from django.db.models import Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from lantern.organization.access import StaffRequest, allow
-from lantern.organization.models import AuditEntry, Role
+from lantern.organization.models import AuditEntry, Role, Shift
 from lantern.outreach.forms import CorrectionForm
-from lantern.outreach.models import Encounter
+from lantern.outreach.models import Encounter, ServiceGiven
 
 only_program_staff = allow(*Role.values)
+
+
+@only_program_staff
+def shift_details(request: StaffRequest, pk: int) -> HttpResponse:
+    shifts = Shift.objects.visible_to(request.user).select_related("program")
+    shift = get_object_or_404(shifts, pk=pk)
+    encounters = shift.encounters.select_related("area", "recorded_by")
+    given = ServiceGiven.objects.filter(encounter__shift=shift)
+    context = {
+        "shift": shift,
+        "encounters": encounters.prefetch_related("services__type"),
+        "totals": given.values("type__name").annotate(units=Sum("quantity")).order_by("-units"),
+    }
+    return render(request, "outreach/shift.html", context)
 
 
 @only_program_staff

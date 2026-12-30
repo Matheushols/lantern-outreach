@@ -1,0 +1,22 @@
+{% extends "organization/base.html" %}
+{% block title %}{{ shift }}{% endblock %}
+{% block content %}
+<h1>{{ shift }}</h1>
+<p class="soft">{{ shift.starts_at|date:"H:i" }}{% if shift.ended_at %}–{{ shift.ended_at|date:"H:i" }}{% else %}, still open{% endif %}. Everything here counts on {{ shift.service_date|date:"j F" }}.</p>
+<p><strong>{{ encounters|length }} encounter{{ encounters|length|pluralize }}.</strong>
+{% for line in totals %}{{ line.type__name }}: {{ line.units }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+<div class="scroll"><table>
+  <thead><tr><th scope="col">Time</th><th scope="col">Area</th><th scope="col">Given</th><th scope="col">Recorded by</th></tr></thead>
+  <tbody>
+  {% for encounter in encounters %}
+  <tr>
+    <td><a href="{% url 'encounter' encounter.pk %}">{{ encounter.recorded_at|date:"H:i" }}</a></td>
+    <td>{{ encounter.area }}</td>
+    <td>{{ encounter.services.all|join:", " }}{% if encounter.needs_follow_up %} <span class="tag">follow-up</span>{% endif %}</td>
+    <td>{{ encounter.recorded_by }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="4">No encounter has arrived yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}
