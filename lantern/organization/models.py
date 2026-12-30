@@ -222,6 +222,36 @@ class Shift(models.Model):
         return shift
 
 
+class AuditEntry(models.Model):
+    """Who did what. It holds identifiers only, never names or contents (R14).
+
+    There is no foreign key, so an entry survives whatever it refers to. The database refuses
+    to change or delete entries.
+    """
+
+    user_id = models.BigIntegerField(null=True, db_index=True)
+    action = models.CharField(max_length=40)
+    object_type = models.CharField(max_length=40)
+    object_id = models.CharField(max_length=40)
+    occurred_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-occurred_at", "-pk"]
+        indexes = [models.Index(fields=["object_type", "object_id"])]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} {self.action} {self.object_type} {self.object_id}"
+
+    @classmethod
+    def record(cls, user: User | None, action: str, subject: models.Model) -> None:
+        cls.objects.create(
+            user_id=user.pk if user else None,
+            action=action,
+            object_type=subject._meta.model_name or "",
+            object_id=str(subject.pk),
+        )
+
+
 def code_step(secret: str, code: str) -> int | None:
     """Finds the 30-second step of a code, allowing one step of difference between clocks."""
     current = int(timezone.now().timestamp()) // 30

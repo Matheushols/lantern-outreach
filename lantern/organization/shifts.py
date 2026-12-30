@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.forms import ShiftForm
-from lantern.organization.models import Role, Shift
+from lantern.organization.models import AuditEntry, Role, Shift
 
 only_program_staff = allow(*Role.values)
 
@@ -17,7 +17,8 @@ def shifts(request: StaffRequest) -> HttpResponse:
     form = ShiftForm(request.user, request.POST or None)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
-        Shift.start(data["program"], request.user, data["starts_at"])
+        shift = Shift.start(data["program"], request.user, data["starts_at"])
+        AuditEntry.record(request.user, "started", shift)
         messages.success(request, "The shift is open.")
         return redirect("shifts")
 
@@ -35,6 +36,7 @@ def shifts(request: StaffRequest) -> HttpResponse:
 def join_shift(request: StaffRequest, pk: int) -> HttpResponse:
     shift = get_object_or_404(Shift.objects.open(), pk=pk, program__in=request.user.programs())
     shift.workers.add(request.user)
+    AuditEntry.record(request.user, "joined", shift)
     return redirect("shifts")
 
 
@@ -52,5 +54,6 @@ def end_shift(request: StaffRequest, pk: int) -> HttpResponse:
     )
     shift.ended_at = max(timezone.now(), shift.starts_at)
     shift.save(update_fields=["ended_at"])
+    AuditEntry.record(request.user, "ended", shift)
     messages.success(request, "The shift ended. Check that every phone has sent its records.")
     return redirect("shifts")

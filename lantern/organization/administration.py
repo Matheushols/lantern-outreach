@@ -20,7 +20,15 @@ from lantern.organization.forms import (
     UserForm,
     memberships_formset,
 )
-from lantern.organization.models import Area, OfficeRole, Partner, Program, ServiceType, User
+from lantern.organization.models import (
+    Area,
+    AuditEntry,
+    OfficeRole,
+    Partner,
+    Program,
+    ServiceType,
+    User,
+)
 
 only_administrators = allow(OfficeRole.ADMINISTRATOR)
 
@@ -59,7 +67,7 @@ def listing_item(request: StaffRequest, kind: str, pk: int | None = None) -> Htt
     item = get_object_or_404(found.model, pk=pk) if pk else None
     form = found.form(request.POST or None, instance=item)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        AuditEntry.record(request.user, "changed" if pk else "created", form.save())
         messages.success(request, "Saved.")
         return redirect("listing", kind)
     title = f"Change {found.one}" if item else f"Add {found.one}"
@@ -88,6 +96,7 @@ def user_details(request: StaffRequest, pk: int | None = None) -> HttpResponse:
     if request.method == "POST" and all([form.is_valid(), memberships.is_valid()]):
         form.save()
         memberships.save()
+        AuditEntry.record(request.user, "changed" if pk else "created", person)
         if not pk:
             return _give_temporary_password(request, person)
         messages.success(request, "Saved.")
@@ -107,6 +116,7 @@ def reset_password(request: StaffRequest, pk: int) -> HttpResponse:
 def reset_second_factor(request: StaffRequest, pk: int) -> HttpResponse:
     person = get_object_or_404(User, pk=pk)
     person.set_second_factor("")
+    AuditEntry.record(request.user, "reset the second factor", person)
     messages.success(request, f"{person} will set up the authenticator app at the next sign-in.")
     return redirect("user", pk)
 
@@ -116,6 +126,7 @@ def _give_temporary_password(request: StaffRequest, person: User) -> HttpRespons
     person.set_password(password)
     person.must_change_password = True
     person.save()
+    AuditEntry.record(request.user, "gave a temporary password", person)
     context = {"person": person, "password": password}
     response = render(request, "organization/temporary_password.html", context)
     response.headers["Cache-Control"] = "no-store"

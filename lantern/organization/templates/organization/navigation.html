@@ -1,6 +1,9 @@
 {% if user.roles and not user.office_role %}
 <a href="{% url 'shifts' %}">Shifts</a>
 {% endif %}
+{% if "program_manager" in user.roles %}
+<a href="{% url 'access-log' %}">Access log</a>
+{% endif %}
 {% if "administrator" in user.roles %}
 <a href="{% url 'administration' %}">Administration</a>
 {% endif %}

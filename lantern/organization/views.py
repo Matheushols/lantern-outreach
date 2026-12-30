@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from lantern.organization.access import StaffRequest
 from lantern.organization.forms import CodeForm, SignInForm
 from lantern.organization.middleware import FIELD_LIMIT, OFFICE_IDLE_SECONDS
-from lantern.organization.models import OfficeRole, Role, SignInFailure, User, code_step
+from lantern.organization.models import AuditEntry, OfficeRole, Role, SignInFailure, User, code_step
 
 
 @login_not_required
@@ -115,6 +115,7 @@ def _next_page(request: HttpRequest) -> str:
 def _start_session(request: HttpRequest, user: User, next_page: str) -> HttpResponse:
     SignInFailure.forget(user.username)
     login(request, user)
+    AuditEntry.record(user, "signed in", user)
     for name in ("waiting_code", "new_secret"):
         request.session.pop(name, None)
     office = user.needs_second_factor
