@@ -2,10 +2,10 @@ import { suggestArea } from "./areas/suggest-area.ts";
 import { type FieldData, loadFieldData, savedFieldData } from "./field-data.ts";
 import { EncounterForm } from "./form/form.ts";
 import { part } from "./page.ts";
-import { importServerKey, type SealedEncounter, seal } from "./sealing/seal.ts";
+import { add, all } from "./queue/queue.ts";
+import { importServerKey, seal } from "./sealing/seal.ts";
 
 let current: FieldData | null = null;
-const waiting: SealedEncounter[] = [];
 
 const form = new EncounterForm(async (given) => {
   const shift = Number(part<HTMLSelectElement>("shift").value);
@@ -17,11 +17,25 @@ const form = new EncounterForm(async (given) => {
     recordedAt: new Date().toISOString(),
     ...given,
   };
-  waiting.push(await seal(encounter, await importServerKey(current.sealingKey)));
-  part("status").textContent = `Saved. ${waiting.length} waiting.`;
+  const { sealingKey, user } = current;
+  try {
+    const sealed = await seal(encounter, await importServerKey(sealingKey));
+    await add({ ...sealed, owner: user.id });
+  } catch {
+    // The form keeps everything, so that the worker can try again or write it down.
+    part("not-saved").hidden = false;
+    return;
+  }
+  part("not-saved").hidden = true;
   form.clear();
+  await showWaiting("Saved. ");
   void lookAround();
 });
+
+async function showWaiting(before = ""): Promise<void> {
+  const { length } = await all();
+  part("status").textContent = `${before}${length ? `${length} waiting` : "Everything was sent"}`;
+}
 
 function show(data: FieldData): void {
   current = data;
@@ -45,6 +59,9 @@ async function start(): Promise<void> {
       part("no-offline").hidden = false;
     });
   }
+  // Asks the phone not to delete the records when it needs space.
+  void navigator.storage?.persist?.();
+  await showWaiting();
   // The app opens at once with what it has, even if the session ended in the middle of a shift.
   const saved = await savedFieldData();
   if (saved) show(saved);

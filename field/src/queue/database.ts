@@ -1,14 +1,15 @@
 /** The storage of the phone. It has the lists of the shift and, sealed, what was recorded. */
 const NAME = "lantern";
-const VERSION = 1;
+const VERSION = 2;
 
 let connection: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   connection ??= new Promise((resolve, reject) => {
     const request = indexedDB.open(NAME, VERSION);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore("settings");
+    request.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) request.result.createObjectStore("settings");
+      if (oldVersion < 2) request.result.createObjectStore("queue", { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -16,7 +17,7 @@ function open(): Promise<IDBDatabase> {
   return connection;
 }
 
-type Store = "settings";
+type Store = "settings" | "queue";
 
 /** Runs one operation and waits until the phone has really written it. */
 export async function run<T>(
