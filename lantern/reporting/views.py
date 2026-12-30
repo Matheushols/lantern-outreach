@@ -1,13 +1,17 @@
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, OfficeRole, Role
 from lantern.reporting.choices import Dimension, MeasureKind
-from lantern.reporting.forms import FilterForm, MeasureForm, TargetForm
-from lantern.reporting.models import ContractTarget, Measure
+from lantern.reporting.forms import FilterForm, MeasureForm, ReportForm, SaveReportForm, TargetForm
+from lantern.reporting.models import ContractTarget, Measure, SavedReport
 from lantern.reporting.progress import progress
 from lantern.reporting.tables import needs_protection, table_for
 
@@ -82,3 +86,45 @@ def new_measure(request: StaffRequest) -> HttpResponse:
         messages.success(request, "Saved.")
         return redirect("targets")
     return render(request, "organization/form.html", {"title": "New measure", "form": form})
+
+
+@anyone_with_reports
+def reports(request: StaffRequest) -> HttpResponse:
+    form = ReportForm(request.user, request.GET or None)
+    context: dict[str, object] = {"form": form, "saved": SavedReport.readable_by(request.user)}
+    if form.is_valid():
+        protected = needs_protection(request.user)
+        context |= {
+            "table": table_for(form.report_question(), protected=protected),
+            "definition": urlencode(form.definition()),
+            "save_form": SaveReportForm(),
+        }
+    return render(request, "reporting/reports.html", context)
+
+
+@anyone_with_reports
+@require_POST
+def save_report(request: StaffRequest) -> HttpResponse:
+    """The definition comes in the address, as in the page that showed the report."""
+    form = ReportForm(request.user, request.GET)
+    naming = SaveReportForm(request.POST)
+    if form.is_valid() and naming.is_valid():
+        naming.instance.owner = request.user
+        naming.instance.definition = form.definition()
+        AuditEntry.record(request.user, "created", naming.save())
+        messages.success(request, "Saved.")
+    else:
+        messages.error(request, "Not saved. A report needs a name.")
+    return redirect(f"{reverse('reports')}?{request.GET.urlencode()}")
+
+
+@anyone_with_reports
+def saved_report(request: StaffRequest, pk: int) -> HttpResponse:
+    report = get_object_or_404(SavedReport.readable_by(request.user), pk=pk)
+    if request.method == "POST":
+        if report.owner == request.user:
+            AuditEntry.record(request.user, "deleted", report)
+            report.delete()
+            messages.success(request, "Deleted.")
+        return redirect("reports")
+    return redirect(f"{reverse('reports')}?{urlencode(report.definition)}")

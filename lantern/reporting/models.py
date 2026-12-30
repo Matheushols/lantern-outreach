@@ -4,7 +4,15 @@ from datetime import date
 
 from django.db import models
 
-from lantern.organization.models import Area, OutcomeType, Program, ServiceType
+from lantern.organization.models import (
+    Area,
+    OfficeRole,
+    OutcomeType,
+    Program,
+    Role,
+    ServiceType,
+    User,
+)
 from lantern.reporting.choices import MeasureKind
 
 
@@ -51,3 +59,28 @@ class ContractTarget(models.Model):
 
     def runs_on(self, day: date) -> bool:
         return self.starts_on <= day <= self.ends_on
+
+
+class SavedReport(models.Model):
+    """The definition of a report, without figures. Each reader sees what their role allows."""
+
+    name = models.CharField(max_length=100)
+    owner = models.ForeignKey(User, models.CASCADE, related_name="reports")
+    definition = models.JSONField()
+    shared_with = models.CharField(
+        max_length=20,
+        blank=True,
+        choices=[*Role.choices, (OfficeRole.EXECUTIVE.value, OfficeRole.EXECUTIVE.label)],
+        help_text="Leave empty to keep it for yourself.",
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @classmethod
+    def readable_by(cls, user: User) -> models.QuerySet[SavedReport]:
+        shared = models.Q(shared_with__in=user.roles)
+        return cls.objects.filter(models.Q(owner=user) | shared).select_related("owner")

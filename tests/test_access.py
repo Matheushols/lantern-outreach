@@ -75,6 +75,9 @@ ALLOWED: dict[str, set[str]] = {
     "change-state": MANAGERS,
     # Reports
     "dashboard": REPORTS,
+    "reports": REPORTS,
+    "save-report": REPORTS,
+    "saved-report": REPORTS,
     "targets": MANAGERS,
     "new-target": MANAGER,
     "target": MANAGER,

@@ -1,12 +1,21 @@
+from dataclasses import replace
 from typing import Any
 
 from django import forms
 from django.utils import timezone
 
-from lantern.organization.models import Area, Program, Role, User
+from lantern.organization.models import (
+    Area,
+    OfficeRole,
+    OutcomeType,
+    Program,
+    Role,
+    ServiceType,
+    User,
+)
 from lantern.reporting.choices import Dimension, MeasureKind
 from lantern.reporting.measures import Question, Scope
-from lantern.reporting.models import ContractTarget, Measure
+from lantern.reporting.models import ContractTarget, Measure, SavedReport
 from lantern.reporting.periods import Period, days_of
 
 
@@ -95,3 +104,60 @@ class FilterForm(forms.Form):
             program=data["program"].pk if data["program"] else None,
             area=data["area"].pk if data["area"] else None,
         )
+
+
+GROUPINGS = [("", "Nothing"), *Dimension.choices]
+
+
+class ReportForm(FilterForm):
+    """A measure, up to two groupings and filters. Free text can never enter a report."""
+
+    kind = forms.ChoiceField(label="Count", choices=MeasureKind)
+    group_1 = forms.ChoiceField(label="Group by", choices=GROUPINGS, required=False)
+    group_2 = forms.ChoiceField(label="And by", choices=GROUPINGS, required=False)
+    service = forms.ModelChoiceField(
+        ServiceType.objects.all(), required=False, empty_label="All", label="Type of service"
+    )
+    outcome = forms.ModelChoiceField(
+        OutcomeType.objects.all(), required=False, empty_label="All", help_text="Cases closed only."
+    )
+    field_order = ["kind", "group_1", "group_2", "period", "first", "last"]
+
+    def __init__(self, user: User, *args: Any, **kwargs: Any) -> None:
+        super().__init__(user, *args, **kwargs)
+        if OfficeRole.EXECUTIVE in user.roles:  # totals, not the work of each person
+            choices = [choice for choice in GROUPINGS if choice[0] != Dimension.STAFF]
+            for name in ("group_1", "group_2"):
+                self.fields[name].choices = choices  # type: ignore[attr-defined]
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean()
+        if self.errors:
+            return data
+        groups = [Dimension(data[name]) for name in ("group_1", "group_2") if data.get(name)]
+        if len(set(groups)) < len(groups):
+            raise forms.ValidationError("Choose two different groupings.")
+        about_cases = data["kind"] == MeasureKind.OUTCOMES
+        if about_cases and ({Dimension.AREA, Dimension.SERVICE} & set(groups)):
+            raise forms.ValidationError("Cases have no area and no type of service.")
+        data["groups"] = groups
+        return data
+
+    def report_question(self) -> Question:
+        data = self.cleaned_data
+        return replace(
+            self.question(MeasureKind(data["kind"]), *data["groups"]),
+            service=data["service"].pk if data["service"] else None,
+            outcome=data["outcome"].pk if data["outcome"] else None,
+        )
+
+    def definition(self) -> dict[str, str]:
+        """What was chosen, to be saved. A period such as "last month" stays relative."""
+        names = [name for name in self.fields if self.data.get(name)]
+        return {name: str(self.data[name]) for name in names}
+
+
+class SaveReportForm(forms.ModelForm[SavedReport]):
+    class Meta:
+        model = SavedReport
+        fields = ["name", "shared_with"]

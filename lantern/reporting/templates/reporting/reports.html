@@ -1,0 +1,23 @@
+{% extends "organization/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+{% if saved %}
+<h2>Saved reports</h2>
+<ul class="plain card">
+  {% for report in saved %}
+  <li class="row spread"><span><a href="{% url 'saved-report' report.pk %}">{{ report }}</a> <span class="soft">{% if report.owner == user %}{% if report.shared_with %}shared with: {{ report.get_shared_with_display }}{% else %}only you{% endif %}{% else %}by {{ report.owner }}{% endif %}</span></span>
+  {% if report.owner == user %}<form method="post" action="{% url 'saved-report' report.pk %}">{% csrf_token %}<button class="quiet" aria-label="Delete {{ report }}">Delete</button></form>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+<h2>Build a report</h2>
+<form class="card row">{{ form }}<button>Show</button></form>
+{% if table %}
+<p class="soft">From {{ table.question.first|date:"j F Y" }} to {{ table.question.last|date:"j F Y" }}.</p>
+{% include "reporting/table.html" %}
+<div class="columns">
+<form method="post" action="{% url 'save-report' %}?{{ definition }}" class="card">{% csrf_token %}<h2>Save this report</h2>{{ save_form }}<button class="quiet">Save</button></form>
+</div>
+{% endif %}
+{% endblock %}

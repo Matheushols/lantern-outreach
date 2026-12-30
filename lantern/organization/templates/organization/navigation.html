@@ -16,4 +16,5 @@
 {% endif %}
 {% if user.roles and "administrator" not in user.roles %}
 <a href="{% url 'dashboard' %}">Dashboard</a>
+<a href="{% url 'reports' %}">Reports</a>
 {% endif %}
