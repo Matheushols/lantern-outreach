@@ -1,8 +1,13 @@
+import json
+import os
 import uuid
+from base64 import b64decode, b64encode
 from collections.abc import Callable
 from itertools import count
 
 import pytest
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.serialization import load_der_public_key
 from django.test import Client
 from django.utils import timezone
 
@@ -18,6 +23,7 @@ from lantern.organization.models import (
 )
 from lantern.outreach.content import EncounterData
 from lantern.outreach.models import Encounter
+from lantern.outreach.sealing import OAEP_PADDING, public_key
 
 PASSWORD = "a warm cup of tea"
 
@@ -157,3 +163,13 @@ type EncounterFactory = Callable[..., Encounter]
 @pytest.fixture
 def encounter(content: ContentFactory) -> EncounterFactory:
     return lambda **changes: EncounterData.read(content(**changes)).save()
+
+
+def seal(content: dict[str, object]) -> dict[str, str]:
+    """Does in Python what the phone does in TypeScript."""
+    key, iv = AESGCM.generate_key(256), os.urandom(12)
+    identifier = str(content["id"])
+    sealed = AESGCM(key).encrypt(iv, json.dumps(content).encode(), identifier.encode())
+    wrapped = load_der_public_key(b64decode(public_key())).encrypt(key, OAEP_PADDING)
+    parts = {"iv": iv, "content": sealed, "wrappedKey": wrapped}
+    return {"id": identifier, **{name: b64encode(part).decode() for name, part in parts.items()}}
