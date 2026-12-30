@@ -73,6 +73,7 @@ ALLOWED: dict[str, set[str]] = {
     "update-referral": MANAGERS,
     "change-state": MANAGERS,
     # Reports
+    "dashboard": PROGRAM_STAFF,
     "targets": MANAGERS,
     "new-target": MANAGER,
     "target": MANAGER,

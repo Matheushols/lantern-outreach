@@ -1,0 +1,7 @@
+{% extends "organization/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<form class="card row" hx-get="{% url 'dashboard' %}" hx-trigger="change, submit" hx-target="#figures" hx-push-url="true">{{ form }}<button>Show</button></form>
+<div id="figures" aria-live="polite">{% include "reporting/figures.html" %}</div>
+{% endblock %}

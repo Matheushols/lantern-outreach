@@ -70,3 +70,8 @@ dt { color: var(--soft); } dd { margin: 0; }
 .plain > li { padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .plain > li:last-child { border: 0; }
 progress { width: 100%; height: .8rem; accent-color: var(--main); }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+.figures .card { margin: 0; }
+.figures dt { font-weight: 600; }
+.figures dd { font-size: 2rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.figures .words { font-size: 1.2rem; }

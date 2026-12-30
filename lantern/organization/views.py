@@ -93,7 +93,7 @@ def change_password(request: StaffRequest) -> HttpResponse:
 # The first page of each role. The order matters for people with more than one.
 FIRST_PAGE = {
     OfficeRole.ADMINISTRATOR: "administration",
-    Role.PROGRAM_MANAGER: "shifts",
+    Role.PROGRAM_MANAGER: "dashboard",
     Role.CASE_MANAGER: "my-day",
     Role.OUTREACH_WORKER: "shifts",
 }

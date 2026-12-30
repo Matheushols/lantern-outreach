@@ -1,0 +1,11 @@
+{% if headlines %}
+<p class="soft">From {{ first|date:"j F Y" }} to {{ last|date:"j F Y" }}.{% if "outreach_worker" in user.roles and user.roles|length == 1 %} Only your own work.{% endif %}</p>
+<div class="figures">
+  {% for table in headlines %}<dl class="card"><div><dt>{{ table.measure }}</dt>{% include "reporting/headline.html" with value=table.total %}</div></dl>{% endfor %}
+</div>
+{% if rows %}<h2>Contract targets</h2>{% include "reporting/progress.html" %}{% endif %}
+<div class="columns">
+  {% for table in tables %}<div>{% include "reporting/table.html" %}</div>{% endfor %}
+</div>
+<p class="soft">Anonymous encounters count as encounters, never as people.</p>
+{% else %}{{ form.non_field_errors }}{% endif %}

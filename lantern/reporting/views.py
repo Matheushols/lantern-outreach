@@ -1,15 +1,45 @@
 from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role
-from lantern.reporting.forms import MeasureForm, TargetForm
+from lantern.reporting.choices import Dimension, MeasureKind
+from lantern.reporting.forms import FilterForm, MeasureForm, TargetForm
 from lantern.reporting.models import ContractTarget, Measure
 from lantern.reporting.progress import progress
+from lantern.reporting.tables import table_for
 
 only_program_managers = allow(Role.PROGRAM_MANAGER)
 only_managers = allow(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
+anyone_with_reports = allow(*Role.values)
+
+
+@anyone_with_reports
+def dashboard(request: StaffRequest) -> HttpResponse:
+    form = FilterForm(request.user, request.GET)
+    context: dict[str, object] = {"form": form}
+    if form.is_valid():
+        today = timezone.localdate()
+        running = ContractTarget.objects.filter(
+            program__in=form.scope.programs, starts_on__lte=today, ends_on__gte=today
+        ).select_related("program", "measure")
+        if form.cleaned_data["program"]:
+            running = running.filter(program=form.cleaned_data["program"])
+        context |= {
+            "first": form.cleaned_data["first"],
+            "last": form.cleaned_data["last"],
+            "headlines": [table_for(form.question(kind)) for kind in MeasureKind],
+            "tables": [
+                table_for(form.question(MeasureKind.ENCOUNTERS, Dimension.AREA)),
+                table_for(form.question(MeasureKind.SERVICES, Dimension.SERVICE)),
+            ],
+            "rows": [progress(target) for target in running],
+        }
+    part = "HX-Request" in request.headers
+    template = "reporting/figures.html" if part else "reporting/dashboard.html"
+    return render(request, template, context)
 
 
 @only_managers

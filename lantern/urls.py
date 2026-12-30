@@ -82,6 +82,7 @@ urlpatterns = [
     path("cases/<int:pk>/refer/", casework.refer, name="refer"),
     path("referrals/<int:pk>/", casework.update_referral, name="update-referral"),
     path("cases/<int:pk>/state/", casework.change_state, name="change-state"),
+    path("dashboard/", reporting.dashboard, name="dashboard"),
     path("targets/", reporting.targets, name="targets"),
     path("targets/new/", reporting.target_details, name="new-target"),
     path("targets/<int:pk>/", reporting.target_details, name="target"),

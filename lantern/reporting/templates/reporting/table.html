@@ -1,0 +1,9 @@
+<div class="scroll"><table>
+  <caption>{{ table.measure }}</caption>
+  <thead><tr>{% for header in table.headers %}<th scope="col">{{ header }}</th>{% endfor %}<th scope="col" class="number">{{ table.measure }}</th></tr></thead>
+  <tbody>
+  {% for labels, value in table.rows %}<tr>{% for label in labels %}<td>{{ label }}</td>{% endfor %}<td class="number">{{ value }}</td></tr>
+  {% empty %}<tr><td colspan="3">Nothing in this period.</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row"{% if table.headers|length > 1 %} colspan="2"{% endif %}>Total</th><td class="number">{{ table.total }}</td></tr></tfoot>
+</table></div>
