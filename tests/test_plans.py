@@ -2,9 +2,12 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from lantern.casework.life_cycle import lose_contact
 from lantern.casework.models import Case, Goal, Referral, Task
+from lantern.clients.links import link
+from lantern.clients.models import LinkOrigin
 from lantern.organization.models import Partner, Program, Role, User
-from tests.conftest import Browser, StaffFactory
+from tests.conftest import Browser, EncounterFactory, StaffFactory
 
 
 def test_plans_a_goal_and_its_task(signed_in: Browser, case_manager: User, case: Case) -> None:
@@ -54,3 +57,26 @@ def test_follows_a_referral(signed_in: Browser, case_manager: User, case: Case) 
     browser.post(f"/referrals/{referral.pk}/", {"status": "nonsense"})
     referral.refresh_from_db()
     assert referral.status == Referral.Status.COMPLETED
+
+
+def test_my_day_has_what_needs_attention(
+    signed_in: Browser,
+    staff: StaffFactory,
+    case_manager: User,
+    case: Case,
+    encounter: EncounterFactory,
+) -> None:
+    today = timezone.localdate()
+    for title, days in [("Late", -2), ("Today", 0), ("Soon", 3), ("Far", 30)]:
+        Task.objects.create(case=case, title=title, due_on=today + timedelta(days=days))
+    link(encounter(followUp=True), case.client, LinkOrigin.RECORDED, case_manager)
+    lose_contact(case, case_manager)
+
+    page = signed_in(case_manager).get("/my-day/").context
+    assert [task.title for task in page["due"]] == ["Late", "Today"]
+    assert [task.title for task in page["coming"]] == ["Soon"]
+    assert list(page["lost"]) == [case]
+    assert page["asked"].count() == 1
+
+    colleague = signed_in(staff(Role.CASE_MANAGER)).get("/my-day/").context
+    assert not any(colleague[name] for name in ("due", "coming", "lost", "asked"))

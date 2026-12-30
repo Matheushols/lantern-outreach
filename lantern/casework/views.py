@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -16,7 +19,7 @@ from lantern.casework.forms import (
 )
 from lantern.casework.life_cycle import NotPossible, assign, close, lose_contact, open_case, resume
 from lantern.casework.models import Case, CaseNote, CaseStatus, Goal, Referral, Task
-from lantern.clients.models import managed_clients
+from lantern.clients.models import EncounterLink, managed_clients
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role
 
@@ -196,3 +199,27 @@ def change_state(request: StaffRequest, pk: int) -> HttpResponse:
     except NotPossible as problem:
         messages.error(request, str(problem))
     return redirect("case", pk)
+
+
+@allow(Role.CASE_MANAGER)
+def my_day(request: StaffRequest) -> HttpResponse:
+    today = timezone.localdate()
+    own = Case.objects.visible_to(request.user).filter(manager=request.user)
+    current = own.exclude(status=CaseStatus.CLOSED)
+    tasks = Task.objects.filter(case__in=current, done_at=None)
+    tasks = tasks.select_related("goal", "case__client__merged_into")
+    # Workers may ask for a follow-up in the street, about someone who is known.
+    asked = EncounterLink.objects.filter(
+        Q(client__cases__in=current) | Q(client__merged_into__cases__in=current),
+        undone_at=None,
+        encounter__needs_follow_up=True,
+        encounter__recorded_at__gte=timezone.now() - timedelta(days=14),
+    ).select_related("client__merged_into", "encounter__area")
+    context = {
+        "today": today,
+        "due": tasks.filter(due_on__lte=today),
+        "coming": tasks.filter(due_on__gt=today, due_on__lte=today + timedelta(days=7)),
+        "lost": current.filter(status=CaseStatus.ON_HOLD).select_related("client__merged_into"),
+        "asked": asked.distinct(),
+    }
+    return render(request, "casework/my_day.html", context)

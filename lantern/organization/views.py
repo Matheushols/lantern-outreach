@@ -94,7 +94,7 @@ def change_password(request: StaffRequest) -> HttpResponse:
 FIRST_PAGE = {
     OfficeRole.ADMINISTRATOR: "administration",
     Role.PROGRAM_MANAGER: "shifts",
-    Role.CASE_MANAGER: "shifts",
+    Role.CASE_MANAGER: "my-day",
     Role.OUTREACH_WORKER: "shifts",
 }
 

@@ -69,6 +69,7 @@ urlpatterns = [
     path("clients/<int:pk>/merges/<int:merge_pk>/undo/", comparing.separate, name="undo-merge"),
     path("clients/new/", clients.new_client, name="new-client"),
     path("clients/<int:pk>/cases/", casework.cases_of_client, name="client-cases"),
+    path("my-day/", casework.my_day, name="my-day"),
     path("cases/", casework.cases, name="cases"),
     path("cases/<int:pk>/", casework.case_details, name="case"),
     path("cases/<int:pk>/assign/", casework.assign_case, name="assign-case"),

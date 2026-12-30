@@ -1,0 +1,19 @@
+{% extends "organization/base.html" %}
+{% block title %}My day{% endblock %}
+{% block content %}
+<h1>{{ today|date:"l, j F" }}</h1>
+<div class="columns">
+<section class="card"><h2>To do</h2>
+  <ul class="plain">{% for task in due %}{% include "casework/task.html" with show_person=True %}{% empty %}<li>Nothing is due today.</li>{% endfor %}</ul>
+</section>
+<section class="card"><h2>In the next 7 days</h2>
+  <ul class="plain">{% for task in coming %}{% include "casework/task.html" with show_person=True %}{% empty %}<li>Nothing yet.</li>{% endfor %}</ul>
+</section>
+<section class="card"><h2>Follow-up asked in the street</h2>
+  <ul class="plain">{% for link in asked %}<li><a href="{% url 'client' link.client.merged_into_id|default:link.client_id %}">{{ link.client.merged_into|default:link.client }}</a>, <a href="{% url 'encounter' link.encounter_id %}">{{ link.encounter.area }}, {{ link.encounter.recorded_at|date:"j M" }}</a></li>{% empty %}<li>None in the last 14 days.</li>{% endfor %}</ul>
+</section>
+<section class="card"><h2>Contact lost</h2>
+  <ul class="plain">{% for case in lost %}<li><a href="{% url 'case' case.pk %}">{{ case.person }}</a> <span class="soft">since {{ case.on_hold_since|date:"j M Y" }}</span>{% if case.ready_for_review %} <span class="tag warn">review</span>{% endif %}</li>{% empty %}<li>Nobody.</li>{% endfor %}</ul>
+</section>
+</div>
+{% endblock %}

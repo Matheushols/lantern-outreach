@@ -1,4 +1,5 @@
 {% if user.roles and not user.office_role %}
+{% if "case_manager" in user.roles %}<a href="{% url 'my-day' %}">My day</a>{% endif %}
 <a href="{% url 'field' %}">Field app</a>
 <a href="{% url 'shifts' %}">Shifts</a>
 <a href="{% url 'clients' %}">Clients</a>
