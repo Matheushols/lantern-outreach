@@ -69,23 +69,28 @@ root_package = "lantern"
 name = "organization depends on no other module"
 type = "forbidden"
 source_modules = ["lantern.organization"]
-forbidden_modules = ["lantern.outreach", "lantern.clients", "lantern.casework"]
+forbidden_modules = [
+    "lantern.outreach",
+    "lantern.clients",
+    "lantern.casework",
+    "lantern.reporting",
+]
 
 [[tool.importlinter.contracts]]
 name = "outreach depends only on organization"
 type = "forbidden"
 source_modules = ["lantern.outreach"]
-forbidden_modules = ["lantern.clients", "lantern.casework"]
+forbidden_modules = ["lantern.clients", "lantern.casework", "lantern.reporting"]
 
 [[tool.importlinter.contracts]]
 name = "clients does not know what is built on it"
 type = "forbidden"
 source_modules = ["lantern.clients"]
-forbidden_modules = ["lantern.casework"]
+forbidden_modules = ["lantern.casework", "lantern.reporting"]
 
 [[tool.importlinter.contracts]]
 name = "casework reaches encounters only through clients"
 type = "forbidden"
 source_modules = ["lantern.casework"]
-forbidden_modules = ["lantern.outreach"]
+forbidden_modules = ["lantern.outreach", "lantern.reporting"]
 allow_indirect_imports = true
