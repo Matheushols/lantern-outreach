@@ -17,7 +17,7 @@
   <h2>Notes</h2>
   <form method="post" action="{% url 'write-note' case.pk %}" class="card">{% csrf_token %}{{ note_form }}<button>Save note</button></form>
   {% for note in notes %}
-  <article class="card"><p class="soft">{{ note.author }}, {{ note.created_at|date:"j M Y, H:i" }}</p><p>{{ note.body|linebreaksbr }}</p></article>
+  <article class="card"><p class="soft">{{ note.author }}, {{ note.created_at|date:"j M Y, H:i" }}</p>{% if note.restricted %}<p><a href="{% url 'restricted-note' note.pk %}">Restricted note</a></p>{% else %}<p>{{ note.body|linebreaksbr }}</p>{% endif %}</article>
   {% endfor %}
 </section>
 {% endblock %}

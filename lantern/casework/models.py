@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from lantern.clients.models import Client, managed_clients
+from lantern.organization.encryption import decrypt, encrypt
 from lantern.organization.models import Program, Role, User
 
 
@@ -59,15 +60,40 @@ class Case(models.Model):
 
 
 class CaseNote(models.Model):
-    """Written once. A mistake is explained in another note."""
+    """Written once. A mistake is explained in another note.
+
+    The body of a restricted note is encrypted with a key that is not in the database (R12).
+    """
 
     case = models.ForeignKey(Case, models.CASCADE, related_name="notes")
     author = models.ForeignKey(User, models.PROTECT, related_name="+")
     body = models.TextField()
+    restricted = models.BooleanField(default=False)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+        constraints = [
+            # Every text encrypted by the application begins like this.
+            models.CheckConstraint(
+                condition=Q(restricted=False) | Q(body__startswith="gAAAA"),
+                name="restricted_notes_are_encrypted",
+            )
+        ]
 
     def __str__(self) -> str:
         return f"Note {self.pk}"
+
+    @classmethod
+    def write(cls, case: Case, author: User, body: str, *, restricted: bool) -> CaseNote:
+        stored = encrypt(body) if restricted else body
+        return cls.objects.create(case=case, author=author, body=stored, restricted=restricted)
+
+    def can_be_read_by(self, user: User) -> bool:
+        """A restricted note is for the assigned case manager and the program manager."""
+        manages = user.programs(Role.PROGRAM_MANAGER).filter(pk=self.case.program_id).exists()
+        return not self.restricted or manages or self.case.manager_id == user.pk
+
+    @property
+    def text(self) -> str:
+        return decrypt(self.body) if self.restricted else self.body

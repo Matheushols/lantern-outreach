@@ -1,0 +1,7 @@
+{% extends "organization/base.html" %}
+{% block title %}Restricted note{% endblock %}
+{% block content %}
+<h1>Restricted note</h1>
+<article class="card"><p class="soft">{{ note.author }}, {{ note.created_at|date:"j M Y, H:i" }}</p><p>{{ note.text|linebreaksbr }}</p></article>
+<p><a href="{% url 'case' note.case_id %}">Back to the case</a></p>
+{% endblock %}
