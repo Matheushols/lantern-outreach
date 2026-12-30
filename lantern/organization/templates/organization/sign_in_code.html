@@ -1,0 +1,14 @@
+{% extends "organization/base.html" %}
+{% block title %}Second factor{% endblock %}
+{% block content %}
+<form method="post" class="card narrow">{% csrf_token %}
+  <h1>{% if secret %}Protect your account{% else %}Enter the code{% endif %}</h1>
+  {% if secret %}
+  <p>Your role can open information about people, so a password is not enough. Scan this image with an authenticator app, such as Aegis or FreeOTP.</p>
+  <p><img src="{{ qr_code }}" alt="QR code for the authenticator app"></p>
+  <p>Without a camera, type this key: <code>{{ secret }}</code></p>
+  {% endif %}
+  {{ form }}
+  <button>Continue</button>
+</form>
+{% endblock %}

@@ -6,6 +6,18 @@ from django.contrib.auth import authenticate
 from lantern.organization.models import SignInFailure, User
 
 
+class CodeForm(forms.Form):
+    code = forms.RegexField(
+        r"^\d{6}$",
+        label="Code",
+        help_text="The six digits shown by the authenticator app.",
+        error_messages={"invalid": "The code has six digits."},
+        widget=forms.TextInput(
+            attrs={"inputmode": "numeric", "autocomplete": "one-time-code", "autofocus": True}
+        ),
+    )
+
+
 class SignInForm(forms.Form):
     username = forms.CharField(
         max_length=50,

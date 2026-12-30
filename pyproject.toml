@@ -7,7 +7,10 @@ dependencies = [
     "django==6.1.4",
     "psycopg[binary]==3.3.11",
     "argon2-cffi==25.1.0", # hashes passwords
+    "cryptography==51.0.1", # encrypts secrets before they reach the database
     "gunicorn==27.0.1",
+    "pyotp==2.12.5", # codes of the second factor
+    "segno==1.6.6", # draws the QR code that sets up the second factor
     "whitenoise==6.12.0", # serves the static files, so no second server is needed
 ]
 

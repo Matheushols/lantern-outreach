@@ -26,6 +26,7 @@ services:
     environment: &app-env
       DATABASE_URL: postgres://lantern:${POSTGRES_PASSWORD}@postgres:5432/lantern
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      NOTES_KEY: ${NOTES_KEY}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost}
       DJANGO_HTTPS: ${DJANGO_HTTPS:-0}
       TIME_ZONE: ${TIME_ZONE:-America/Chicago}
