@@ -1,8 +1,8 @@
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+{% load look %}<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
   <thead><tr><th scope="col">Person</th><th scope="col">Program</th><th scope="col">Case manager</th><th scope="col">State</th></tr></thead>
   <tbody>
   {% for case in cases %}
-  <tr><td><a href="{% url 'case' case.pk %}">{{ case.person }}</a></td><td>{{ case.program }}</td><td>{{ case.manager|default_if_none:"Nobody yet" }}</td><td>{{ case.get_status_display }}</td></tr>
+  <tr><td><span class="person">{% avatar case.person %}<a href="{% url 'case' case.pk %}">{{ case.person }}</a></span></td><td>{{ case.program }}</td><td>{{ case.manager|default_if_none:"Nobody yet" }}</td><td><span class="tag{% if case.status == 'active' %} good{% elif case.status == 'on_hold' %} warn{% endif %}">{{ case.get_status_display }}</span></td></tr>
   {% empty %}<tr><td colspan="4">None.</td></tr>
   {% endfor %}
   </tbody>

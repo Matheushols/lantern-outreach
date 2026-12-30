@@ -1,11 +1,12 @@
 {% extends "organization/base.html" %}
+{% load look %}
 {% block title %}Case {{ case.pk }}{% endblock %}
 {% block content %}
-<h1><a href="{% url 'client' case.person.pk %}">{{ case.person }}</a></h1>
+<h1>{% avatar case.person %}<a href="{% url 'client' case.person.pk %}">{{ case.person }}</a></h1>
 <section class="card">
   <dl>
     <dt>Program</dt><dd>{{ case.program }}</dd>
-    <dt>State</dt><dd><span class="tag">{{ case.get_status_display }}</span></dd>
+    <dt>State</dt><dd><span class="tag{% if case.status == "active" %} good{% elif case.status == "on_hold" %} warn{% endif %}">{{ case.get_status_display }}</span></dd>
     <dt>Opened</dt><dd>{{ case.opened_at|date:"j M Y" }}</dd>
     <dt>Case manager</dt><dd>{{ case.manager|default_if_none:"Nobody yet" }}</dd>
     {% if case.on_hold_since %}<dt>Contact lost</dt><dd>{{ case.on_hold_since|date:"j M Y" }}{% if case.ready_for_review %} <span class="tag warn">more than 90 days: review</span>{% endif %}</dd>{% endif %}
@@ -22,7 +23,7 @@
   </form>
 </section>
 <section>
-  <h2>Plan</h2>
+  <h2 class="titled">{% icon "target" %}Plan</h2>
   <div class="columns">
   <div class="card">
     <h3>Goals</h3>
@@ -43,7 +44,7 @@
   </div>
 </section>
 <section>
-  <h2>Referrals</h2>
+  <h2 class="titled">{% icon "referral" %}Referrals</h2>
   <div class="card">
     <ul class="plain">
       {% for referral in referrals %}
@@ -58,7 +59,7 @@
   </div>
 </section>
 <section>
-  <h2>Notes</h2>
+  <h2 class="titled">{% icon "note" %}Notes</h2>
   <form method="post" action="{% url 'write-note' case.pk %}" class="card">{% csrf_token %}{{ note_form }}<button>Save note</button></form>
   {% for note in notes %}
   <article class="card"><p class="soft">{{ note.author }}, {{ note.created_at|date:"j M Y, H:i" }}</p>{% if note.restricted %}<p><a href="{% url 'restricted-note' note.pk %}">Restricted note</a></p>{% else %}<p>{{ note.body|linebreaksbr }}</p>{% endif %}</article>

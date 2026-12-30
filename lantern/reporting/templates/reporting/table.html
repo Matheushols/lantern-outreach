@@ -2,7 +2,7 @@
   <caption>{{ table.measure }}</caption>
   <thead><tr>{% for header in table.headers %}<th scope="col">{{ header }}</th>{% endfor %}<th scope="col" class="number">{{ table.measure }}</th></tr></thead>
   <tbody>
-  {% for labels, value in table.rows %}<tr>{% for label in labels %}<td>{{ label }}</td>{% endfor %}<td class="number">{{ value|default_if_none:"not shown" }}</td></tr>
+  {% for labels, value in table.rows %}<tr>{% for label in labels %}<td>{{ label }}{% if forloop.last and value %}<progress class="bar" max="{{ table.highest }}" value="{{ value }}" aria-hidden="true"></progress>{% endif %}</td>{% endfor %}<td class="number">{{ value|default_if_none:"not shown" }}</td></tr>
   {% empty %}<tr><td colspan="3">Nothing in this period.</td></tr>{% endfor %}
   </tbody>
   <tfoot><tr><th scope="row"{% if table.headers|length > 1 %} colspan="2"{% endif %}>Total</th><td class="number">{{ table.total|default_if_none:"not shown" }}</td></tr></tfoot>

@@ -1,21 +1,24 @@
+{% load look %}
+{% if user.roles and "administrator" not in user.roles %}
+{% if "case_manager" in user.roles %}{% nav_link "my-day" "My day" "day" %}{% endif %}
+{% nav_link "dashboard" "Dashboard" "dashboard" %}
+{% endif %}
 {% if user.roles and not user.office_role %}
-{% if "case_manager" in user.roles %}<a href="{% url 'my-day' %}">My day</a>{% endif %}
-<a href="{% url 'field' %}">Field app</a>
-<a href="{% url 'shifts' %}">Shifts</a>
-<a href="{% url 'clients' %}">Clients</a>
-{% if "case_manager" in user.roles or "program_manager" in user.roles %}<a href="{% url 'cases' %}">Cases</a>
-<a href="{% url 'targets' %}">Targets</a>{% endif %}
-{% endif %}
-{% if "program_manager" in user.roles %}
-<a href="{% url 'rejected-records' %}">Records to review</a>
-<a href="{% url 'imports' %}">Imports</a>
-<a href="{% url 'phones' %}">Phones</a>
-<a href="{% url 'access-log' %}">Access log</a>
-{% endif %}
-{% if "administrator" in user.roles %}
-<a href="{% url 'administration' %}">Administration</a>
+{% nav_link "field" "Field app" "phone" %}
+{% nav_link "shifts" "Shifts" "shifts" %}
+{% nav_link "clients" "Clients" "distinct_clients" %}
+{% if "case_manager" in user.roles or "program_manager" in user.roles %}{% nav_link "cases" "Cases" "cases" %}
+{% nav_link "targets" "Targets" "target" %}{% endif %}
 {% endif %}
 {% if user.roles and "administrator" not in user.roles %}
-<a href="{% url 'dashboard' %}">Dashboard</a>
-<a href="{% url 'reports' %}">Reports</a>
+{% nav_link "reports" "Reports" "reports" %}
+{% endif %}
+{% if "program_manager" in user.roles %}
+{% nav_link "rejected-records" "Records to review" "review" %}
+{% nav_link "imports" "Imports" "imports" %}
+{% nav_link "phones" "Phones" "phones" %}
+{% nav_link "access-log" "Access log" "log" %}
+{% endif %}
+{% if "administrator" in user.roles %}
+{% nav_link "administration" "Administration" "administration" %}
 {% endif %}

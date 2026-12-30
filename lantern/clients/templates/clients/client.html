@@ -1,10 +1,11 @@
 {% extends "organization/base.html" %}
+{% load look %}
 {% block title %}Client {{ client.pk }}{% endblock %}
 {% block content %}
-<div class="row spread"><h1>{{ client }}</h1><a class="button quiet" href="{% url 'change-client' client.pk %}">Change</a></div>
+<div class="row spread"><h1>{% avatar client %}{{ client }}</h1><a class="button quiet" href="{% url 'change-client' client.pk %}">Change</a></div>
 <div class="columns">
 <section class="card">
-  <h2>Profile</h2>
+  <h2 class="titled">{% icon "distinct_clients" %}Profile</h2>
   <dl>
     <dt>Birth date</dt><dd>{{ client.birth_date|date:"j F Y"|default:"Not known" }}</dd>
     <dt>Basic needs</dt><dd>{{ client.basic_needs|default:"Nothing recorded" }}</dd>
@@ -12,7 +13,7 @@
   </dl>
 </section>
 <section class="card">
-  <h2>Consent</h2>
+  <h2 class="titled">{% icon "consent" %}Consent</h2>
   <ul class="plain">
     {% for consent in consents %}
     <li>{{ consent }}{% if consent.withdrawn_at %} <span class="tag">withdrawn {{ consent.withdrawn_at|date:"j M Y" }}</span>{% endif %}<br>

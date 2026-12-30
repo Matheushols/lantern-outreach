@@ -1,29 +1,33 @@
-{% load static %}<!doctype html>
+{% load static look %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#20315f">
   <title>{% block title %}Lantern{% endblock %} · Lantern</title>
   <link rel="icon" href="{% static 'organization/icon.svg' %}">
   <link rel="stylesheet" href="{% static 'organization/lantern.css' %}">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 </head>
-<body>
+<body class="{% if user.is_authenticated %}inside{% else %}welcome{% endif %}">
 <a class="skip" href="#content">Skip to the content</a>
 <header class="top">
-  <a class="brand" href="/"><img src="{% static 'organization/icon.svg' %}" alt="" width="28" height="28">Lantern</a>
+  <a class="brand" href="/"><img src="{% static 'organization/icon.svg' %}" alt="" width="40" height="40">Lantern</a>
   {% if user.is_authenticated %}
   <nav aria-label="Main">
     {% include "organization/navigation.html" %}
   </nav>
   <form method="post" action="{% url 'sign-out' %}" class="who">{% csrf_token %}
-    <span>{{ user }}</span> <button class="quiet">Sign out</button>
+    {% avatar user %}<span>{{ user }}</span> <button class="quiet">Sign out</button>
   </form>
+  {% else %}
+  <p class="promise">A warm light for whoever is out in the cold.</p>
+  <img class="scene" src="{% static 'organization/street.svg' %}" alt="">
   {% endif %}
 </header>
 <main id="content" tabindex="-1">
-  {% for message in messages %}<p class="message {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+  {% for message in messages %}<p class="message {{ message.tags }}" role="status">{% if message.tags == "success" %}{% icon "done" %}{% else %}{% icon "attention" %}{% endif %}<span>{{ message }}</span></p>{% endfor %}
   {% block content %}{% endblock %}
 </main>
 </body>

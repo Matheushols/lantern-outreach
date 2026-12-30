@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f1d21">
+  <meta name="theme-color" content="#141f42">
   <title>Lantern field</title>
   <link rel="icon" href="{% static 'organization/icon.svg' %}">
   <link rel="manifest" href="{% static 'field/manifest.webmanifest' %}">
@@ -14,7 +14,7 @@
 <body>
 {# This page is the same for everyone: it stays on the phone, so it holds nothing about anyone. #}
 <header>
-  <h1>Lantern <span id="user" class="soft"></span></h1>
+  <h1><img src="{% static 'organization/icon.svg' %}" alt="">Lantern <span id="user" class="soft"></span></h1>
   <div class="state"><p id="status" class="soft" role="status"></p><button id="send" type="button" hidden>Send now</button></div>
 </header>
 <main>

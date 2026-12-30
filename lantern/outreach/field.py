@@ -32,6 +32,7 @@ APP_FILES = [
     "field/manifest.webmanifest",
     "field/icon-192.png",
     "organization/icon.svg",
+    "vendor/nunito.woff2",
 ]
 
 

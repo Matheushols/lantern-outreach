@@ -22,6 +22,11 @@ class Table:
         return self.question.kind.label
 
     @property
+    def highest(self) -> int:
+        """The length of the bars. Only what is shown counts, so it reveals nothing."""
+        return max((value for _, value in self.rows if value), default=1)
+
+    @property
     def hides(self) -> bool:
         return self.total is None or any(value is None for _, value in self.rows)
 

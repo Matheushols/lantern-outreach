@@ -1,10 +1,11 @@
 {% extends "organization/base.html" %}
+{% load look %}
 {% block title %}Shifts{% endblock %}
 {% block content %}
-<h1>Shifts</h1>
+{% include "organization/hello.html" with line="Thank you for being out there." %}
 <div class="columns">
 <section>
-  <h2>Open now</h2>
+  <h2 class="titled">{% icon "shifts" %}Open now</h2>
   {% for shift in open_shifts %}
   <div class="card">
     <p><strong>{% if user in shift.workers.all or "outreach_worker" not in user.roles %}<a href="{% url 'shift' shift.pk %}">{{ shift }}</a>{% else %}{{ shift }}{% endif %}</strong><br>
@@ -22,7 +23,7 @@
   {% endfor %}
 </section>
 <section>
-  <h2>Start a shift</h2>
+  <h2 class="titled">{% icon "start" %}Start a shift</h2>
   <form method="post" class="card">{% csrf_token %}
     {{ form }}
     <button>Start shift</button>
