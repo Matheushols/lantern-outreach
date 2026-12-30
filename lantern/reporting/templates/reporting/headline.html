@@ -1,1 +1,1 @@
-<dd>{{ value }}</dd>
+{% if value is None %}<dd class="words">fewer than 10</dd>{% else %}<dd>{{ value }}</dd>{% endif %}

@@ -4,16 +4,16 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from lantern.organization.access import StaffRequest, allow
-from lantern.organization.models import AuditEntry, Role
+from lantern.organization.models import AuditEntry, OfficeRole, Role
 from lantern.reporting.choices import Dimension, MeasureKind
 from lantern.reporting.forms import FilterForm, MeasureForm, TargetForm
 from lantern.reporting.models import ContractTarget, Measure
 from lantern.reporting.progress import progress
-from lantern.reporting.tables import table_for
+from lantern.reporting.tables import needs_protection, table_for
 
 only_program_managers = allow(Role.PROGRAM_MANAGER)
 only_managers = allow(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
-anyone_with_reports = allow(*Role.values)
+anyone_with_reports = allow(*Role.values, OfficeRole.EXECUTIVE)
 
 
 @anyone_with_reports
@@ -22,6 +22,7 @@ def dashboard(request: StaffRequest) -> HttpResponse:
     context: dict[str, object] = {"form": form}
     if form.is_valid():
         today = timezone.localdate()
+        protected = needs_protection(request.user)
         running = ContractTarget.objects.filter(
             program__in=form.scope.programs, starts_on__lte=today, ends_on__gte=today
         ).select_related("program", "measure")
@@ -30,12 +31,18 @@ def dashboard(request: StaffRequest) -> HttpResponse:
         context |= {
             "first": form.cleaned_data["first"],
             "last": form.cleaned_data["last"],
-            "headlines": [table_for(form.question(kind)) for kind in MeasureKind],
-            "tables": [
-                table_for(form.question(MeasureKind.ENCOUNTERS, Dimension.AREA)),
-                table_for(form.question(MeasureKind.SERVICES, Dimension.SERVICE)),
+            "headlines": [
+                table_for(form.question(kind), protected=protected) for kind in MeasureKind
             ],
-            "rows": [progress(target) for target in running],
+            "tables": [
+                table_for(
+                    form.question(MeasureKind.ENCOUNTERS, Dimension.AREA), protected=protected
+                ),
+                table_for(
+                    form.question(MeasureKind.SERVICES, Dimension.SERVICE), protected=protected
+                ),
+            ],
+            "rows": [progress(target, protected=protected) for target in running],
         }
     part = "HX-Request" in request.headers
     template = "reporting/figures.html" if part else "reporting/dashboard.html"
@@ -46,7 +53,10 @@ def dashboard(request: StaffRequest) -> HttpResponse:
 def targets(request: StaffRequest) -> HttpResponse:
     programs = request.user.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
     found = ContractTarget.objects.filter(program__in=programs).select_related("program", "measure")
-    context = {"rows": [progress(target) for target in found], "measures": Measure.objects.all()}
+    context = {
+        "rows": [progress(target, protected=False) for target in found],
+        "measures": Measure.objects.all(),
+    }
     return render(request, "reporting/targets.html", context)
 
 

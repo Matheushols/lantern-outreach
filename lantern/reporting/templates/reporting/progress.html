@@ -6,8 +6,8 @@
     <td>{% if "program_manager" in user.roles %}<a href="{% url 'target' row.target.pk %}">{{ row.target }}</a>{% else %}{{ row.target }}{% endif %}<br><span class="soft">{{ row.target.measure }}</span></td>
     <td>{{ row.target.program }}</td>
     <td>{{ row.target.starts_on|date:"j M" }} to {{ row.target.ends_on|date:"j M Y" }}</td>
-    <td class="number">{{ row.reached }}</td><td class="number">{{ row.target.target }}</td>
-    <td><progress max="{{ row.target.target }}" value="{{ row.reached }}" aria-label="Progress of {{ row.target }}"></progress> {{ row.percent }}%</td>
+    <td class="number">{{ row.reached|default_if_none:"fewer than 10" }}</td><td class="number">{{ row.target.target }}</td>
+    <td>{% if row.reached is not None %}<progress max="{{ row.target.target }}" value="{{ row.reached }}" aria-label="Progress of {{ row.target }}"></progress> {{ row.percent }}%{% endif %}</td>
   </tr>
   {% empty %}<tr><td colspan="6">No targets.</td></tr>
   {% endfor %}

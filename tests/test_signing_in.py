@@ -88,7 +88,7 @@ def test_office_roles_need_a_second_factor(client: Client, user: User) -> None:
     assert client.get("/").status_code == 302, "the password alone opens nothing"
 
     secret = enrol(client)
-    assert client.get("/").status_code == 200
+    assert client.get("/dashboard/").status_code == 200
     user.refresh_from_db()
     assert secret not in user.second_factor
 
@@ -99,7 +99,7 @@ def test_office_roles_need_a_second_factor(client: Client, user: User) -> None:
     assert client.post("/sign-in/code/", {"code": "000000"}).status_code == 200
     code = pyotp.TOTP(secret).now()
     assert client.post("/sign-in/code/", {"code": code}).status_code == 302
-    assert client.get("/").status_code == 200
+    assert client.get("/dashboard/").status_code == 200
 
 
 def test_a_code_works_only_once(client: Client, user: User) -> None:

@@ -16,6 +16,7 @@ ADMINISTRATOR = {OfficeRole.ADMINISTRATOR}
 MANAGER = {Role.PROGRAM_MANAGER}
 MANAGERS = {Role.CASE_MANAGER, Role.PROGRAM_MANAGER}
 PROGRAM_STAFF = {Role.OUTREACH_WORKER, *MANAGERS}
+REPORTS = {*PROGRAM_STAFF, OfficeRole.EXECUTIVE}
 
 ALLOWED: dict[str, set[str]] = {
     # Administration
@@ -73,7 +74,7 @@ ALLOWED: dict[str, set[str]] = {
     "update-referral": MANAGERS,
     "change-state": MANAGERS,
     # Reports
-    "dashboard": PROGRAM_STAFF,
+    "dashboard": REPORTS,
     "targets": MANAGERS,
     "new-target": MANAGER,
     "target": MANAGER,

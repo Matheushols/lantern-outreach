@@ -2,8 +2,9 @@
   <caption>{{ table.measure }}</caption>
   <thead><tr>{% for header in table.headers %}<th scope="col">{{ header }}</th>{% endfor %}<th scope="col" class="number">{{ table.measure }}</th></tr></thead>
   <tbody>
-  {% for labels, value in table.rows %}<tr>{% for label in labels %}<td>{{ label }}</td>{% endfor %}<td class="number">{{ value }}</td></tr>
+  {% for labels, value in table.rows %}<tr>{% for label in labels %}<td>{{ label }}</td>{% endfor %}<td class="number">{{ value|default_if_none:"not shown" }}</td></tr>
   {% empty %}<tr><td colspan="3">Nothing in this period.</td></tr>{% endfor %}
   </tbody>
-  <tfoot><tr><th scope="row"{% if table.headers|length > 1 %} colspan="2"{% endif %}>Total</th><td class="number">{{ table.total }}</td></tr></tfoot>
+  <tfoot><tr><th scope="row"{% if table.headers|length > 1 %} colspan="2"{% endif %}>Total</th><td class="number">{{ table.total|default_if_none:"not shown" }}</td></tr></tfoot>
 </table></div>
+{% if table.hides %}<p class="soft">Counts from 1 to 9 are not shown, so that nobody can be identified. Some larger ones are hidden too, because they would reveal the small ones.</p>{% endif %}

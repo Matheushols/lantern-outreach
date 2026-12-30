@@ -26,7 +26,14 @@ def target(program: Program) -> ContractTarget:
 def test_progress_of_a_target(target: ContractTarget, encounter: EncounterFactory) -> None:
     for _ in range(3):
         encounter()
-    assert (progress(target).reached, progress(target).percent) == (3, 0.5)
+    assert (
+        progress(target, protected=False).reached,
+        progress(target, protected=True).reached,
+    ) == (
+        3,
+        None,
+    )
+    assert progress(target, protected=False).percent == 0.5
 
 
 def test_a_manager_sets_targets_only_for_their_programs(
