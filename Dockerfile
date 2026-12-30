@@ -24,4 +24,4 @@ RUN DJANGO_SECRET_KEY=build NOTES_KEY=build SEALING_KEY_FILE=build DATABASE_URL=
 USER lantern
 EXPOSE 8000
 # Temporary files of the workers go to memory, so a slow disk does not block them.
-CMD ["gunicorn", "lantern.wsgi", "--bind=0.0.0.0:8000", "--workers=2", "--threads=4", "--worker-tmp-dir=/dev/shm"]
+CMD ["gunicorn", "lantern.wsgi", "--bind=0.0.0.0:8000", "--workers=2", "--threads=4", "--worker-tmp-dir=/dev/shm", "--no-control-socket"]
