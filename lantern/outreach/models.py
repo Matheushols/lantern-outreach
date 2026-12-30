@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 from django.db import models
 from django.utils import timezone
 
@@ -9,6 +11,10 @@ from lantern.organization.models import Area, Partner, ServiceType, Shift, User
 class EncounterQuerySet(models.QuerySet["Encounter"]):
     def visible_to(self, user: User) -> EncounterQuerySet:
         return self.filter(shift__in=Shift.objects.visible_to(user))
+
+    def between(self, first: date, last: date) -> EncounterQuerySet:
+        """Encounters that count in these days. The shift decides, not the clock (R04)."""
+        return self.filter(shift__service_date__range=(first, last))
 
 
 class Encounter(models.Model):

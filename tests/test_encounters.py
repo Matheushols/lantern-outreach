@@ -1,3 +1,6 @@
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
 import pytest
 
 from lantern.organization.models import Area, Program, Role, ServiceType, Shift, User
@@ -74,3 +77,17 @@ def test_who_sees_an_encounter(
     people = [worker, manager, colleague, stranger, executive, administrator]
     seen = [Encounter.objects.visible_to(person).count() for person in people]
     assert seen == [1, 1, 0, 0, 0, 0]
+
+
+def test_f09_after_midnight_counts_on_the_first_day(
+    program: Program, worker: User, encounter: EncounterFactory
+) -> None:
+    here = ZoneInfo("America/Chicago")
+    shift = Shift.start(program, worker, datetime(2027, 1, 19, 22, 0, tzinfo=here))
+    late = datetime(2027, 1, 20, 1, 30, tzinfo=here)
+    saved = encounter(shift=shift.pk, recordedAt=late.isoformat())
+
+    first, second = date(2027, 1, 19), date(2027, 1, 20)
+    assert list(Encounter.objects.between(first, first)) == [saved]
+    assert not Encounter.objects.between(second, second).exists()
+    assert saved.recorded_at == late
