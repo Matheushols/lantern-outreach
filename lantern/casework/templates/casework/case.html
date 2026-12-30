@@ -35,6 +35,21 @@
   </div>
 </section>
 <section>
+  <h2>Referrals</h2>
+  <div class="card">
+    <ul class="plain">
+      {% for referral in referrals %}
+      <li class="row spread"><span>{{ referral }} <span class="soft">sent {{ referral.sent_at|date:"j M Y" }}</span></span>
+      <form method="post" action="{% url 'update-referral' referral.pk %}" class="row">{% csrf_token %}
+        <select name="status" aria-label="State of the referral to {{ referral.partner }}">{% for value, name in referral_states %}<option value="{{ value }}"{% if value == referral.status %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        <button class="quiet">Update</button></form></li>
+      {% empty %}<li>None yet.</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'refer' case.pk %}" class="row">{% csrf_token %}{{ referral_form }}<button class="quiet">Refer</button></form>
+  </div>
+</section>
+<section>
   <h2>Notes</h2>
   <form method="post" action="{% url 'write-note' case.pk %}" class="card">{% csrf_token %}{{ note_form }}<button>Save note</button></form>
   {% for note in notes %}

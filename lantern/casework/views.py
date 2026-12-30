@@ -5,9 +5,16 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from lantern.casework.forms import AssignForm, GoalForm, NoteForm, TaskForm
+from lantern.casework.forms import (
+    AssignForm,
+    GoalForm,
+    NoteForm,
+    ReferralForm,
+    ReferralStatusForm,
+    TaskForm,
+)
 from lantern.casework.life_cycle import NotPossible, assign, open_case
-from lantern.casework.models import Case, CaseNote, CaseStatus, Goal, Task
+from lantern.casework.models import Case, CaseNote, CaseStatus, Goal, Referral, Task
 from lantern.clients.models import managed_clients
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role
@@ -56,6 +63,9 @@ def case_details(request: StaffRequest, pk: int) -> HttpResponse:
         "case": case,
         "assign_form": AssignForm(case),
         "note_form": NoteForm(),
+        "referrals": case.referrals.select_related("partner"),
+        "referral_form": ReferralForm(),
+        "referral_states": Referral.Status.choices,
         "goals": case.goals.all(),
         "goal_form": GoalForm(),
         "tasks": case.tasks.select_related("goal"),
@@ -141,3 +151,26 @@ def reach_goal(request: StaffRequest, pk: int) -> HttpResponse:
     goal.save(update_fields=["reached_at"])
     AuditEntry.record(request.user, "reached" if goal.reached_at else "took back", goal)
     return redirect("case", goal.case_id)
+
+
+@only_managers
+@require_POST
+def refer(request: StaffRequest, pk: int) -> HttpResponse:
+    case = get_object_or_404(Case.objects.visible_to(request.user), pk=pk)
+    form = ReferralForm(request.POST, instance=Referral(case=case))
+    if form.is_valid():
+        AuditEntry.record(request.user, "sent", form.save())
+    else:
+        messages.error(request, "Not sent. Choose the organisation and write the reason.")
+    return redirect("case", pk)
+
+
+@only_managers
+@require_POST
+def update_referral(request: StaffRequest, pk: int) -> HttpResponse:
+    visible = Case.objects.visible_to(request.user)
+    referral = get_object_or_404(Referral, pk=pk, case__in=visible)
+    form = ReferralStatusForm(request.POST, instance=referral)
+    if form.is_valid():
+        AuditEntry.record(request.user, f"marked as {referral.status}", form.save())
+    return redirect("case", referral.case_id)

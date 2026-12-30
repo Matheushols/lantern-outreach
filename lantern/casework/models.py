@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from lantern.clients.models import Client, managed_clients
 from lantern.organization.encryption import decrypt, encrypt
-from lantern.organization.models import Program, Role, User
+from lantern.organization.models import Partner, Program, Role, User
 
 
 class CaseStatus(models.TextChoices):
@@ -129,3 +129,26 @@ class Task(models.Model):
     @property
     def late(self) -> bool:
         return self.done_at is None and self.due_on < timezone.localdate()
+
+
+class Referral(models.Model):
+    """A request to another organisation, followed until there is an answer."""
+
+    class Status(models.TextChoices):
+        SENT = "sent", "Sent"
+        ACCEPTED = "accepted", "Accepted"
+        DECLINED = "declined", "Declined"
+        COMPLETED = "completed", "Help received"
+
+    case = models.ForeignKey(Case, models.CASCADE, related_name="referrals")
+    partner = models.ForeignKey(Partner, models.PROTECT)
+    reason = models.CharField(max_length=200)
+    status = models.CharField(max_length=10, choices=Status, default=Status.SENT)
+    sent_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-sent_at"]
+
+    def __str__(self) -> str:
+        return f"{self.partner}: {self.reason}"

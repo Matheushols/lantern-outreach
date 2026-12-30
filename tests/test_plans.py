@@ -2,8 +2,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from lantern.casework.models import Case, Goal, Task
-from lantern.organization.models import Program, Role, User
+from lantern.casework.models import Case, Goal, Referral, Task
+from lantern.organization.models import Partner, Program, Role, User
 from tests.conftest import Browser, StaffFactory
 
 
@@ -39,3 +39,18 @@ def test_a_stranger_does_not_touch_the_plan(
     stranger = signed_in(staff(Role.CASE_MANAGER, other_program))
     for page in (f"/tasks/{task.pk}/finish/", f"/goals/{goal.pk}/reach/"):
         assert stranger.post(page).status_code == 404
+
+
+def test_follows_a_referral(signed_in: Browser, case_manager: User, case: Case) -> None:
+    clinic = Partner.objects.create(name="Lakeport Clinic")
+    closed = Partner.objects.create(name="Old Clinic", is_active=False)
+    browser = signed_in(case_manager)
+    for partner in (clinic, closed):
+        data = {"referral-partner": partner.pk, "referral-reason": "Feet"}
+        browser.post(f"/cases/{case.pk}/refer/", data)
+    referral = Referral.objects.get()
+    assert (referral.partner, referral.status) == (clinic, Referral.Status.SENT)
+    browser.post(f"/referrals/{referral.pk}/", {"status": "completed"})
+    browser.post(f"/referrals/{referral.pk}/", {"status": "nonsense"})
+    referral.refresh_from_db()
+    assert referral.status == Referral.Status.COMPLETED

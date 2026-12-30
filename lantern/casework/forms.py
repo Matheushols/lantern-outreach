@@ -3,8 +3,8 @@ from typing import Any
 from django import forms
 
 from lantern.casework.life_cycle import possible_managers
-from lantern.casework.models import Case, Goal, Task
-from lantern.organization.models import User
+from lantern.casework.models import Case, Goal, Referral, Task
+from lantern.organization.models import Partner, User
 
 
 class AssignForm(forms.Form):
@@ -50,3 +50,18 @@ class TaskForm(forms.ModelForm[Task]):
         kwargs["instance"] = Task(case=case)
         super().__init__(*args, **kwargs)
         self.fields["goal"].queryset = case.goals.filter(reached_at=None)  # type: ignore[attr-defined]
+
+
+class ReferralForm(forms.ModelForm[Referral]):
+    prefix = "referral"
+    partner = forms.ModelChoiceField(Partner.objects.filter(is_active=True))
+
+    class Meta:
+        model = Referral
+        fields = ["partner", "reason"]
+
+
+class ReferralStatusForm(forms.ModelForm[Referral]):
+    class Meta:
+        model = Referral
+        fields = ["status"]
