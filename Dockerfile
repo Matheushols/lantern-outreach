@@ -1,3 +1,10 @@
+FROM node:22-alpine AS field
+WORKDIR /build/field
+COPY field/package.json field/package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY field ./
+RUN npm run build
+
 FROM python:3.13-slim AS packages
 WORKDIR /build
 COPY pyproject.toml .
@@ -11,6 +18,7 @@ RUN useradd --system --no-create-home lantern
 COPY --from=packages /packages /usr/local
 COPY manage.py ./
 COPY lantern ./lantern
+COPY --from=field /build/lantern/outreach/static/field ./lantern/outreach/static/field
 RUN DJANGO_SECRET_KEY=build NOTES_KEY=build DATABASE_URL=postgres://build/build python manage.py collectstatic --noinput
 USER lantern
 EXPOSE 8000

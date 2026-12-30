@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1d21">
+  <title>Lantern field</title>
+  <link rel="icon" href="{% static 'organization/icon.svg' %}">
+  <link rel="stylesheet" href="{% static 'field/app.css' %}">
+  <script type="module" src="{% static 'field/app.js' %}"></script>
+</head>
+<body>
+{# This page is the same for everyone: it stays on the phone, so it holds nothing about anyone. #}
+<header>
+  <h1>Lantern <span id="shift-name" class="soft"></span></h1>
+</header>
+<main>
+  <div id="sign-in" class="notice" hidden><p>Sign in to continue.</p><p><a href="{% url 'sign-in' %}?next={% url 'field' %}">Sign in</a></p></div>
+  <div id="no-shift" class="notice" hidden><p>You are not in an open shift.</p><p><a href="{% url 'shifts' %}">Start or join a shift</a></p></div>
+</main>
+</body>
+</html>

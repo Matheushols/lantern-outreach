@@ -9,3 +9,5 @@ backups
 staticfiles
 tests
 docs
+lantern/outreach/static/field
+field/e2e

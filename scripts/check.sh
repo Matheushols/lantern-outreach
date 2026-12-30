@@ -12,6 +12,10 @@ declare -A checks=(
   [modules]="lint-imports"
   [tests]="python -m pytest -n ${TEST_PROCESSES:-4}"
 )
+if [ -d field/node_modules ]; then
+  checks[field-types]="npm --prefix field run --silent types"
+  checks[field-tests]="npm --prefix field test --silent"
+fi
 
 declare -A running
 for name in "${!checks[@]}"; do
