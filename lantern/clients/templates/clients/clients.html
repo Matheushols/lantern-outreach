@@ -2,6 +2,7 @@
 {% block title %}Clients{% endblock %}
 {% block content %}
 <div class="row spread"><h1>Clients</h1>{% if "case_manager" in user.roles or "program_manager" in user.roles %}<span class="row"><a class="button quiet" href="{% url 'named-encounters' %}">Confirm names from phones</a><a class="button" href="{% url 'new-client' %}">New profile</a></span>{% endif %}</div>
+{% if "program_manager" in user.roles %}<p><a href="{% url 'clients-without-consent' %}">Profiles without consent</a></p>{% endif %}
 <form method="post" class="card row" role="search" hx-post="{% url 'clients' %}" hx-trigger="input changed delay:300ms from:#name, submit" hx-target="#found">{% csrf_token %}
   <div class="field"><label for="name">Name or nickname</label><input id="name" name="name" value="{{ name }}" autocomplete="off" maxlength="100" aria-describedby="name-help"><span class="helptext" id="name-help">Similar spellings are found too.</span></div>
   <button>Search</button>

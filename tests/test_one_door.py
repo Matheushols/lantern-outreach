@@ -5,7 +5,7 @@ from pathlib import Path
 
 import lantern
 
-DOORS = {"visible_to"}
+DOORS = {"visible_to", "without_consent"}
 ROOT = Path(lantern.__file__).parent
 
 

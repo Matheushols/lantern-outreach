@@ -52,6 +52,15 @@ urlpatterns = [
         "clients/<int:pk>/links/<int:link_pk>/undo/", clients.undo_encounter_link, name="undo-link"
     ),
     path("clients/named/", clients.named_encounters, name="named-encounters"),
+    path("clients/<int:pk>/withdraw/", clients.withdraw_consent, name="withdraw-consent"),
+    path(
+        "clients/without-consent/", clients.clients_without_consent, name="clients-without-consent"
+    ),
+    path(
+        "clients/without-consent/<int:pk>/",
+        clients.client_without_consent,
+        name="client-without-consent",
+    ),
     path("clients/new/", clients.new_client, name="new-client"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),

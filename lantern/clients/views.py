@@ -8,14 +8,22 @@ from django.views.decorators.http import require_POST
 
 from lantern.clients.forms import (
     ConsentForm,
+    EraseForm,
     FindEncountersForm,
     NewProfileForm,
     ProfileForm,
     ShareForm,
 )
 from lantern.clients.links import link, settle_hint, undo_link
-from lantern.clients.models import Client, EncounterLink, LinkOrigin, managed_clients
-from lantern.clients.profiles import NotAllowed, create_profile, share
+from lantern.clients.models import Client, ConsentScope, EncounterLink, LinkOrigin, managed_clients
+from lantern.clients.profiles import (
+    NotAllowed,
+    consent_again,
+    create_profile,
+    erase,
+    share,
+    withdraw,
+)
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role, User
 from lantern.outreach.models import Encounter
@@ -162,3 +170,41 @@ def named_encounters(request: StaffRequest) -> HttpResponse:
     rows = [(encounter, people.named(encounter.client_hint)[:5]) for encounter in page]
     context = {"rows": rows, "total": waiting.count()}
     return render(request, "clients/named_encounters.html", context)
+
+
+@only_managers
+@require_POST
+def withdraw_consent(request: StaffRequest, pk: int) -> HttpResponse:
+    client = get_object_or_404(managed_clients(request.user), pk=pk)
+    sharing = request.POST.get("scope") == ConsentScope.SHARING
+    withdraw(client, ConsentScope.SHARING if sharing else ConsentScope.PROFILE, request.user)
+    if sharing:
+        messages.success(request, "The profile is no longer shown to other programs.")
+        return redirect("client", pk)
+    messages.success(request, "The consent was withdrawn. The profile left daily use.")
+    return redirect("clients")
+
+
+@allow(Role.PROGRAM_MANAGER)
+def clients_without_consent(request: StaffRequest) -> HttpResponse:
+    context = {"found": Client.objects.without_consent(request.user)}
+    return render(request, "clients/without_consent.html", context)
+
+
+@allow(Role.PROGRAM_MANAGER)
+def client_without_consent(request: StaffRequest, pk: int) -> HttpResponse:
+    client = get_object_or_404(Client.objects.without_consent(request.user), pk=pk)
+    erasing = "confirmation" in request.POST
+    consent = ConsentForm(None if erasing else request.POST or None)
+    erasure = EraseForm(request.POST if erasing else None)
+    if erasing and erasure.is_valid():
+        erase(client, request.user)
+        messages.success(request, "The profile was erased.")
+        return redirect("clients-without-consent")
+    if not erasing and request.method == "POST" and consent.is_valid():
+        consent_again(client, consent.scopes(), consent.cleaned_data["method"], request.user)
+        messages.success(request, "The profile is in use again.")
+        return redirect("client", pk)
+    AuditEntry.record(request.user, "opened", client)
+    context = {"client": client, "consent": consent, "erasure": erasure}
+    return render(request, "clients/client_without_consent.html", context)

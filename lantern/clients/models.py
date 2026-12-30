@@ -30,6 +30,11 @@ class ClientQuerySet(models.QuerySet["Client"]):
         reachable = Client.objects.filter(programs__in=user.programs())
         return self.filter(status=ClientStatus.ACTIVE, pk__in=reachable.values("pk"))
 
+    def without_consent(self, user: User) -> ClientQuerySet:
+        """Profiles out of daily use. Only program managers reach them, to act on the consent."""
+        reachable = Client.objects.filter(programs__in=user.programs(Role.PROGRAM_MANAGER))
+        return self.filter(status=ClientStatus.WITHDRAWN, pk__in=reachable.values("pk"))
+
     def named(self, name: str) -> ClientQuerySet:
         """People with a similar name, the most similar first. "Jon Smyth" finds "John Smith"."""
         wanted = normalise(name)

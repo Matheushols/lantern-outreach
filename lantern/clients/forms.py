@@ -41,6 +41,15 @@ class FindEncountersForm(forms.Form):
     )
 
 
+class EraseForm(forms.Form):
+    confirmation = forms.RegexField(
+        r"^ERASE$",
+        label="Type ERASE to confirm",
+        help_text="This cannot be undone. First check how long the organisation must keep records.",
+        error_messages={"invalid": "Type ERASE in capitals."},
+    )
+
+
 class ShareForm(forms.Form):
     program = forms.ModelChoiceField(Program.objects.none(), empty_label=None)
 

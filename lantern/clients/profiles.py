@@ -3,9 +3,10 @@
 from collections.abc import Iterable
 
 from django.db import transaction
+from django.utils import timezone
 
-from lantern.clients.models import Client, Consent, ConsentScope
-from lantern.organization.models import AuditEntry, Program, User
+from lantern.clients.models import Client, ClientStatus, Consent, ConsentScope
+from lantern.organization.models import AuditEntry, Program, Role, User
 
 
 class NotAllowed(Exception):
@@ -37,6 +38,46 @@ def share(client: Client, program: Program, author: User) -> None:
         raise NotAllowed("The person did not agree to show the profile to other programs.")
     client.programs.add(program)
     AuditEntry.record(author, f"shared with program {program.pk}", client)
+
+
+@transaction.atomic
+def withdraw(client: Client, scope: ConsentScope, author: User) -> None:
+    """Respects a change of mind at once (R09).
+
+    Without the main consent the profile leaves daily use. Without the consent to share, it stays
+    only in the programs of whoever records the withdrawal.
+    """
+    client = Client.objects.select_for_update().get(pk=client.pk)
+    ending = client.consents.filter(withdrawn_at=None)
+    if scope == ConsentScope.SHARING:
+        ending = ending.filter(scope=ConsentScope.SHARING)
+        own = author.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
+        client.programs.set(client.programs.filter(pk__in=own))
+    else:
+        client.status = ClientStatus.WITHDRAWN
+        client.save(update_fields=["status"])
+    ending.update(withdrawn_at=timezone.now())
+    AuditEntry.record(author, f"withdrew the {scope} consent of", client)
+
+
+@transaction.atomic
+def consent_again(client: Client, scopes: Iterable[str], method: str, author: User) -> None:
+    client = Client.objects.select_for_update().get(pk=client.pk)
+    if ConsentScope.PROFILE not in scopes:
+        raise NotAllowed("A profile needs the consent of the person.")
+    record_consent(client, scopes, method, author)
+    client.status = ClientStatus.ACTIVE
+    client.save(update_fields=["status"])
+    AuditEntry.record(author, "recorded a new consent of", client)
+
+
+@transaction.atomic
+def erase(client: Client, author: User) -> None:
+    """Removes the profile and all that hangs from it. Its encounters become anonymous for good."""
+    if client.status == ClientStatus.ACTIVE:
+        raise NotAllowed("Only a profile without consent can be erased.")
+    AuditEntry.record(author, "erased", client)
+    client.delete()
 
 
 def record_consent(client: Client, scopes: Iterable[str], method: str, author: User) -> None:

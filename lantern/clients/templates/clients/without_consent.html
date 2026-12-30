@@ -1,0 +1,10 @@
+{% extends "organization/base.html" %}
+{% block title %}Profiles without consent{% endblock %}
+{% block content %}
+<h1>Profiles without consent</h1>
+<p>These profiles are out of daily use, and nothing new can be linked to them. How long to keep them is a legal decision of the organisation.</p>
+<ul class="plain card">
+  {% for client in found %}<li><a href="{% url 'client-without-consent' client.pk %}">{{ client }}</a> <span class="tag">{{ client.get_status_display }}</span></li>
+  {% empty %}<li>None.</li>{% endfor %}
+</ul>
+{% endblock %}

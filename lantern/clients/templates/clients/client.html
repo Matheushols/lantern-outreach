@@ -19,6 +19,11 @@
     <span class="soft">{{ consent.get_method_display }}, {{ consent.given_at|date:"j M Y" }}, recorded by {{ consent.recorded_by }}</span></li>
     {% endfor %}
   </ul>
+  <details><summary>The person changed their mind</summary>
+  <form method="post" action="{% url 'withdraw-consent' client.pk %}" class="row">{% csrf_token %}
+    <button class="quiet" name="scope" value="sharing">Stop showing it to other programs</button>
+    <button class="danger" name="scope" value="profile">Withdraw the whole consent</button>
+  </form></details>
   {% if share_form.program.field.queryset.exists %}
   <form method="post" action="{% url 'share-client' client.pk %}" class="row">{% csrf_token %}{{ share_form }}<button class="quiet">Share with program</button></form>
   {% endif %}
