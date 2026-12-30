@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 from lantern.migration.checking import check, same_words
 from lantern.migration.forms import ColumnsForm, UploadForm, WordsForm
 from lantern.migration.models import ImportBatch
+from lantern.migration.planning import preview
 from lantern.migration.reading import Unreadable, stage
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role
@@ -44,6 +45,7 @@ def import_details(request: StaffRequest, pk: int) -> HttpResponse:
         "page": Paginator(rows, 50).get_page(request.GET.get("page")),
         "problems": batch.rows.exclude(problems=[]).count(),
         "columns_form": ColumnsForm(batch) if changeable else None,
+        "preview": preview(batch) if batch.status == ImportBatch.Status.CHECKED else None,
         "words_form": WordsForm(batch) if changeable and batch.mapping else None,
     }
     return render(request, "migration/import.html", context)

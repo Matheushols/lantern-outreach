@@ -9,6 +9,26 @@
 {% if words_form %}<form method="post" action="{% url 'map-import' batch.pk %}" class="card">{% csrf_token %}<h2>2. Words</h2><p>Equal names were found alone. Choose the others.</p>{{ words_form }}<button>Check again</button></form>{% endif %}
 </div>
 {% endif %}
+{% if preview %}
+<section class="card">
+<h2>3. Preview</h2>
+<p><strong>Nothing was saved yet.</strong> Compare these numbers with the spreadsheet.</p>
+<div class="columns">
+<dl>
+  <dt>Rows read</dt><dd>{{ preview.read }}</dd>
+  <dt>With problems, left out</dt><dd>{{ preview.problems }}</dd>
+  <dt>Valid</dt><dd>{{ preview.encounters }}</dd>
+  <dt>Already imported before</dt><dd>{{ preview.already_here }}</dd>
+  <dt>New encounters</dt><dd>{{ preview.new }}</dd>
+  <dt>Different people named</dt><dd>{{ preview.people }}</dd>
+</dl>
+<div class="scroll"><table>
+  <thead><tr><th scope="col">Month</th><th scope="col" class="number">Encounters</th><th scope="col" class="number">Units given</th></tr></thead>
+  <tbody>{% for month, encounters, units in preview.months %}<tr><td>{{ month }}</td><td class="number">{{ encounters }}</td><td class="number">{{ units }}</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+</section>
+{% endif %}
 {% if page.object_list %}
 <h2>Rows as they came</h2>
 {% if problems %}<p><strong>{{ problems }} row{{ problems|pluralize }} with problems.</strong> <a href="?problems">Show only these</a> · <a href="?">Show all</a></p>{% endif %}
