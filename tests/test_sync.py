@@ -8,7 +8,7 @@ from hypothesis import strategies as st
 
 from lantern.organization.models import Role, User
 from lantern.outreach.content import EncounterData
-from lantern.outreach.models import Encounter
+from lantern.outreach.models import Encounter, RejectedRecord
 from lantern.outreach.sync import store
 from tests.conftest import Browser, ContentFactory, StaffFactory, seal
 
@@ -73,8 +73,9 @@ def test_f07_the_original_survives_a_record_with_the_same_identifier(
     browser = signed_in(worker)
     original = content(note="original")
     send(browser, seal(original))
-    assert send(browser, seal({**original, "note": "other"})).get(original["id"]) != "saved"
+    assert send(browser, seal({**original, "note": "other"})) == {original["id"]: "rejected"}
     assert Encounter.objects.get().note == "original"
+    assert RejectedRecord.objects.get().reason == "Same identifier, different content"
 
 
 def test_a_record_of_a_colleague_is_not_attributed_to_whoever_sends_it(
@@ -82,7 +83,7 @@ def test_a_record_of_a_colleague_is_not_attributed_to_whoever_sends_it(
 ) -> None:
     record = content(recordedBy=worker.pk)
     colleague = signed_in(staff(Role.OUTREACH_WORKER))
-    assert send(colleague, seal(record)).get(record["id"]) != "saved"
+    assert send(colleague, seal(record)) == {record["id"]: "rejected"}
     assert not Encounter.objects.exists()
 
 
@@ -107,3 +108,27 @@ def test_requires_signing_in_and_protects_against_forgery(worker: User) -> None:
     browser = Client(enforce_csrf_checks=True)
     browser.force_login(worker)
     assert browser.post("/api/sync", {}, content_type="application/json").status_code == 403
+
+
+def test_f06_one_invalid_record_does_not_hold_back_the_others(
+    signed_in: Browser, worker: User, content: ContentFactory
+) -> None:
+    records = [content() for _ in range(9)]
+    invalid = content(area=999_999, note="Blue tent")
+    batch = [seal(record) for record in [*records[:4], invalid, *records[4:]]]
+    for _ in range(2):
+        answers = send(signed_in(worker), *batch)
+        assert answers.pop(invalid["id"]) == "rejected"
+        assert list(answers.values()) == ["saved"] * 9
+    kept = RejectedRecord.objects.get()
+    assert kept.reason == "Unknown area"
+    assert "Blue tent" not in str(kept.envelope), "it stays sealed"
+
+
+def test_f04_a_swapped_record_is_kept_for_review(
+    signed_in: Browser, worker: User, content: ContentFactory
+) -> None:
+    first, second = seal(content()), seal(content())
+    first["id"] = second["id"]
+    assert send(signed_in(worker), first) == {second["id"]: "rejected"}
+    assert not Encounter.objects.exists()

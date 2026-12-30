@@ -1,0 +1,18 @@
+{% extends "organization/base.html" %}
+{% block title %}Records to review{% endblock %}
+{% block content %}
+<h1>Records to review</h1>
+<p class="soft">These records arrived from phones and could not be accepted as they were. They count nowhere until you decide.</p>
+<ul class="plain card">
+  {% for record in waiting %}
+  <li><a href="{% url 'rejected-record' record.pk %}">{{ record.reason }}</a><br><span class="soft">Sent by {{ record.author }} on {{ record.received_at|date:"j M Y, H:i" }}</span></li>
+  {% empty %}<li>Nothing is waiting.</li>
+  {% endfor %}
+</ul>
+{% if settled %}
+<h2>Settled</h2>
+<ul class="plain card">
+  {% for record in settled %}<li>{{ record.reason }}: {{ record.get_settlement_display|lower }} <span class="soft">by {{ record.settled_by }} on {{ record.settled_at|date:"j M Y" }}</span></li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

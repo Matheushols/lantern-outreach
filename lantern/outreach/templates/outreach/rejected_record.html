@@ -1,0 +1,19 @@
+{% extends "organization/base.html" %}
+{% block title %}Record to review{% endblock %}
+{% block content %}
+<h1>{{ record.reason }}</h1>
+<p class="soft">Sent by {{ record.author }} on {{ record.received_at|date:"j M Y, H:i" }}. Talk to them before deciding.</p>
+{% if content %}
+<dl class="card">{% for name, value in content.items %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+{% else %}
+<p class="message error">The content cannot be read. The worker may remember what happened.</p>
+{% endif %}
+<form method="post" class="card row">{% csrf_token %}
+  {% if content %}
+  <button name="settlement" value="saved">Try to save it again</button>
+  <button name="settlement" value="separate" class="quiet">Save as a separate encounter</button>
+  {% endif %}
+  <button name="settlement" value="discarded" class="danger">Discard for good</button>
+</form>
+<p class="soft">Trying again helps after a missing item was put back in the lists. A separate encounter helps when two different records received the same identifier.</p>
+{% endblock %}

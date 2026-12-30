@@ -1,5 +1,6 @@
 """Receives the records of the phones. Each one gets its own answer."""
 
+import hashlib
 import json
 from collections.abc import Mapping
 
@@ -10,10 +11,12 @@ from django.views.decorators.http import require_POST
 
 from lantern.organization.models import User
 from lantern.outreach.content import EncounterData, InvalidContent
-from lantern.outreach.models import Encounter
+from lantern.outreach.models import Encounter, RejectedRecord
 from lantern.outreach.sealing import CannotOpen, open_sealed
 
 MOST_RECORDS = 100
+MOST_CHARACTERS = 20_000
+ENVELOPE = ("id", "iv", "content", "wrappedKey")
 
 
 def store(data: EncounterData, author: User) -> Encounter:
@@ -34,12 +37,25 @@ def store(data: EncounterData, author: User) -> Encounter:
     return stored
 
 
-def receive(envelope: Mapping[str, object], author: User) -> str | None:
+def receive(envelope: Mapping[str, object], author: User) -> str:
     try:
         store(EncounterData.read(open_sealed(envelope)), author)
-    except (CannotOpen, InvalidContent):
-        return None  # no answer: the phone keeps the record
+    except CannotOpen:
+        return _reject(envelope, author, "The record could not be opened")
+    except InvalidContent as problem:
+        return _reject(envelope, author, str(problem))
     return "saved"
+
+
+def _reject(envelope: Mapping[str, object], author: User, reason: str) -> str:
+    kept = {part: str(envelope.get(part, ""))[:MOST_CHARACTERS] for part in ENVELOPE}
+    digest = hashlib.sha256(json.dumps(kept).encode()).hexdigest()
+    RejectedRecord.objects.get_or_create(
+        author=author,
+        envelope_hash=digest,
+        defaults={"record_id": kept["id"][:36], "envelope": kept, "reason": reason},
+    )
+    return "rejected"
 
 
 @login_not_required
@@ -56,6 +72,7 @@ def sync(request: HttpRequest) -> HttpResponse:
     if len(records) > MOST_RECORDS:
         return JsonResponse({"error": "too many records"}, status=413)
 
-    answers = {key: receive(envelope, user) for key, envelope in envelopes.items()}
-    results = [{"id": key, "status": status} for key, status in answers.items() if status]
+    results = [
+        {"id": key, "status": receive(envelope, user)} for key, envelope in envelopes.items()
+    ]
     return JsonResponse({"results": results})

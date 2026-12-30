@@ -88,3 +88,32 @@ class EncounterRevision(models.Model):
 
     def __str__(self) -> str:
         return self.reason
+
+
+class RejectedRecord(models.Model):
+    """A record that could not be accepted. It stays sealed until a supervisor settles it."""
+
+    class Settlement(models.TextChoices):
+        SAVED = "saved", "Saved"
+        SEPARATE = "separate", "Saved as a separate encounter"
+        DISCARDED = "discarded", "Discarded"
+
+    record_id = models.CharField(max_length=36)
+    author = models.ForeignKey(User, models.PROTECT, related_name="+")
+    envelope = models.JSONField()  # emptied once the record is settled
+    envelope_hash = models.CharField(max_length=64)
+    reason = models.CharField(max_length=100)
+    received_at = models.DateTimeField(default=timezone.now)
+    settlement = models.CharField(max_length=10, choices=Settlement, blank=True)
+    settled_by = models.ForeignKey(User, models.PROTECT, null=True, related_name="+")
+    settled_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["received_at"]
+        constraints = [
+            # The phone may send it again before it hears the answer.
+            models.UniqueConstraint(fields=["author", "envelope_hash"], name="rejected_only_once")
+        ]
+
+    def __str__(self) -> str:
+        return self.reason

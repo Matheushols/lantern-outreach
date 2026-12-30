@@ -3,6 +3,7 @@
 <a href="{% url 'shifts' %}">Shifts</a>
 {% endif %}
 {% if "program_manager" in user.roles %}
+<a href="{% url 'rejected-records' %}">Records to review</a>
 <a href="{% url 'access-log' %}">Access log</a>
 {% endif %}
 {% if "administrator" in user.roles %}
