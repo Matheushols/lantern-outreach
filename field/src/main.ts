@@ -67,9 +67,10 @@ async function showWaiting(before = ""): Promise<void> {
 }
 
 /** Updates the lists and sends what is waiting. Quietly does nothing without a connection. */
-async function synchronise(): Promise<void> {
-  // One at a time, even with the app open twice.
-  await navigator.locks.request("sync", { ifAvailable: true }, async (lock) => {
+async function synchronise(insist = false): Promise<void> {
+  // One at a time, even with the app open twice. A person who asks waits for their turn,
+  // because the attempt in progress may fail.
+  await navigator.locks.request("sync", { ifAvailable: !insist }, async (lock) => {
     if (!lock) return;
     const loaded = await loadFieldData();
     if (loaded.state !== "offline") {
@@ -111,7 +112,7 @@ async function start(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) void synchronise();
   });
-  part("send").addEventListener("click", () => void synchronise());
+  part("send").addEventListener("click", () => void synchronise(true));
   setInterval(() => void synchronise(), RETRY_EVERY);
   await synchronise();
 }
