@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from functools import cached_property
 from typing import Any, ClassVar
 
 import pyotp
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.db import models
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from lantern.organization.encryption import decrypt, encrypt
@@ -16,6 +18,14 @@ class OfficeRole(models.TextChoices):
 
     EXECUTIVE = "executive", "Executive"
     ADMINISTRATOR = "administrator", "Administrator"
+
+
+class Role(models.TextChoices):
+    """Roles inside one program."""
+
+    OUTREACH_WORKER = "outreach_worker", "Outreach worker"
+    CASE_MANAGER = "case_manager", "Case manager"
+    PROGRAM_MANAGER = "program_manager", "Program manager"
 
 
 class UserManager(BaseUserManager["User"]):
@@ -36,6 +46,7 @@ class User(AbstractBaseUser):
         help_text="Leave empty for people who work in programs.",
     )
     is_active = models.BooleanField("can sign in", default=True)
+    must_change_password = models.BooleanField(default=False, editable=False)
     second_factor = models.CharField(max_length=200, blank=True, editable=False)
     last_code_step = models.BigIntegerField(default=0, editable=False)
 
@@ -49,9 +60,25 @@ class User(AbstractBaseUser):
     def __str__(self) -> str:
         return self.display_name
 
+    @cached_property
+    def roles(self) -> frozenset[str]:
+        """An office role stands alone: it never adds to what a program would allow."""
+        if self.office_role:
+            return frozenset({self.office_role})
+        return frozenset(
+            self.memberships.filter(program__is_active=True).values_list("role", flat=True)
+        )
+
+    def programs(self, *roles: Role) -> QuerySet[Program]:
+        """Active programs where the user has one of these roles, or any role when none is given."""
+        if self.office_role:
+            return Program.objects.none()
+        memberships = self.memberships.filter(role__in=roles or Role.values)
+        return Program.objects.filter(is_active=True, pk__in=memberships.values("program"))
+
     @property
     def needs_second_factor(self) -> bool:
-        return bool(self.office_role)
+        return bool(self.roles - {Role.OUTREACH_WORKER})
 
     def set_second_factor(self, secret: str) -> None:
         self.second_factor = encrypt(secret) if secret else ""
@@ -66,6 +93,32 @@ class User(AbstractBaseUser):
         # A single statement, so that two simultaneous requests cannot use the same code.
         newer = User.objects.filter(pk=self.pk, last_code_step__lt=step)
         return newer.update(last_code_step=step) == 1
+
+
+class Program(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    is_active = models.BooleanField("in use", default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Membership(models.Model):
+    user = models.ForeignKey(User, models.CASCADE, related_name="memberships")
+    program = models.ForeignKey(Program, models.CASCADE, related_name="memberships")
+    role = models.CharField(max_length=20, choices=Role)
+
+    class Meta:
+        ordering = ["program__name"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "program"], name="one_role_per_program")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.program}: {self.get_role_display()}"
 
 
 def code_step(secret: str, code: str) -> int | None:

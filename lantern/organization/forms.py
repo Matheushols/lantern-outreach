@@ -2,8 +2,9 @@ from typing import Any
 
 from django import forms
 from django.contrib.auth import authenticate
+from django.forms import BaseInlineFormSet, inlineformset_factory
 
-from lantern.organization.models import SignInFailure, User
+from lantern.organization.models import Membership, Program, SignInFailure, User
 
 
 class CodeForm(forms.Form):
@@ -44,3 +45,32 @@ class SignInForm(forms.Form):
             raise forms.ValidationError("The username or the password is not correct.")
         self.user = user
         return data
+
+
+class ProgramForm(forms.ModelForm[Program]):
+    class Meta:
+        model = Program
+        fields = ["name", "is_active"]
+
+
+class UserForm(forms.ModelForm[User]):
+    class Meta:
+        model = User
+        fields = ["username", "display_name", "office_role", "is_active"]
+
+
+class MembershipFormSet(BaseInlineFormSet[Membership, User, forms.ModelForm[Membership]]):
+    def clean(self) -> None:
+        super().clean()
+        kept = [form for form in self.forms if form.has_changed() or form.instance.pk]
+        if self.instance.office_role and any(
+            not getattr(form, "cleaned_data", {}).get("DELETE") for form in kept
+        ):
+            raise forms.ValidationError(
+                "Someone with a role for the whole organisation cannot belong to a program."
+            )
+
+
+memberships_formset = inlineformset_factory(
+    User, Membership, formset=MembershipFormSet, fields=["program", "role"], extra=1
+)

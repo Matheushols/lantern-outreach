@@ -1,0 +1,19 @@
+{% extends "organization/base.html" %}
+{% block title %}{{ person.display_name|default:"Add user" }}{% endblock %}
+{% block content %}
+<h1>{{ person.display_name|default:"Add user" }}</h1>
+<form method="post" class="card">{% csrf_token %}
+  {{ form }}
+  <h2>Programs</h2>
+  {{ memberships.management_form }}
+  {{ memberships.non_form_errors }}
+  {% for membership in memberships %}<fieldset><legend>{% if membership.instance.pk %}{{ membership.instance.program }}{% else %}Add a program{% endif %}</legend>{{ membership }}</fieldset>{% endfor %}
+  <button>Save</button>
+</form>
+{% if person.pk %}
+<div class="card row">
+  <form method="post" action="{% url 'reset-password' person.pk %}">{% csrf_token %}<button class="quiet">Give a temporary password</button></form>
+  <form method="post" action="{% url 'reset-second-factor' person.pk %}">{% csrf_token %}<button class="quiet">Reset the second factor</button></form>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "organization/base.html" %}
+{% block title %}{{ listing.title }}{% endblock %}
+{% block content %}
+<div class="row spread"><h1>{{ listing.title }}</h1><a class="button" href="{% url 'new-listing-item' kind %}">Add {{ listing.one }}</a></div>
+<p class="soft">Nothing is deleted here, because past records refer to it. What is not in use stops being offered.</p>
+<ul class="plain card">
+  {% for item in items %}
+  <li><a href="{% url 'listing-item' kind item.pk %}">{{ item }}</a>{% if not item.is_active %} <span class="tag">not in use</span>{% endif %}</li>
+  {% empty %}<li>The list is empty.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

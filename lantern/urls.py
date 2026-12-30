@@ -1,5 +1,6 @@
 from django.urls import path
 
+from lantern.organization import administration
 from lantern.organization import views as organization
 
 urlpatterns = [
@@ -7,5 +8,23 @@ urlpatterns = [
     path("sign-in/", organization.sign_in, name="sign-in"),
     path("sign-in/code/", organization.sign_in_code, name="sign-in-code"),
     path("sign-out/", organization.sign_out, name="sign-out"),
+    path("change-password/", organization.change_password, name="change-password"),
+    path("administration/", administration.administration, name="administration"),
+    path("administration/users/", administration.users, name="users"),
+    path("administration/users/new/", administration.user_details, name="new-user"),
+    path("administration/users/<int:pk>/", administration.user_details, name="user"),
+    path(
+        "administration/users/<int:pk>/reset-password/",
+        administration.reset_password,
+        name="reset-password",
+    ),
+    path(
+        "administration/users/<int:pk>/reset-second-factor/",
+        administration.reset_second_factor,
+        name="reset-second-factor",
+    ),
+    path("administration/<slug:kind>/", administration.listing, name="listing"),
+    path("administration/<slug:kind>/new/", administration.listing_item, name="new-listing-item"),
+    path("administration/<slug:kind>/<int:pk>/", administration.listing_item, name="listing-item"),
     path("", organization.home, name="home"),
 ]

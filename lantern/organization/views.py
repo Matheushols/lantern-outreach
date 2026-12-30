@@ -1,7 +1,9 @@
 import pyotp
 import segno
-from django.contrib.auth import login, logout
+from django.contrib import messages
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_not_required
+from django.contrib.auth.forms import SetPasswordForm
 from django.db import connection
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
@@ -12,7 +14,7 @@ from django.views.decorators.http import require_POST
 from lantern.organization.access import StaffRequest
 from lantern.organization.forms import CodeForm, SignInForm
 from lantern.organization.middleware import FIELD_LIMIT, OFFICE_IDLE_SECONDS
-from lantern.organization.models import SignInFailure, User, code_step
+from lantern.organization.models import OfficeRole, SignInFailure, User, code_step
 
 
 @login_not_required
@@ -76,7 +78,28 @@ def sign_out(request: StaffRequest) -> HttpResponse:
     return redirect("sign-in")
 
 
+def change_password(request: StaffRequest) -> HttpResponse:
+    form = SetPasswordForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        request.user.must_change_password = False
+        form.save()
+        update_session_auth_hash(request, request.user)
+        messages.success(request, "Password changed.")
+        return redirect("home")
+    context = {"title": "Choose a new password", "form": form, "action": "Save password"}
+    return render(request, "organization/form.html", context)
+
+
+# The first page of each role. The order matters for people with more than one.
+FIRST_PAGE = {
+    OfficeRole.ADMINISTRATOR: "administration",
+}
+
+
 def home(request: StaffRequest) -> HttpResponse:
+    for role, page in FIRST_PAGE.items():
+        if role in request.user.roles:
+            return redirect(page)
     return render(request, "organization/home.html")
 
 

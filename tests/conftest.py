@@ -1,6 +1,10 @@
-import pytest
+from collections.abc import Callable
+from itertools import count
 
-from lantern.organization.models import User
+import pytest
+from django.test import Client
+
+from lantern.organization.models import Membership, OfficeRole, Program, Role, User
 
 PASSWORD = "a warm cup of tea"
 
@@ -14,3 +18,76 @@ def fast_passwords(settings: object) -> None:
 @pytest.fixture
 def user(db: None) -> User:
     return User.objects.create_user("rosa", PASSWORD, display_name="Rosa Lind")
+
+
+@pytest.fixture
+def program(db: None) -> Program:
+    return Program.objects.create(name="Night Outreach")
+
+
+@pytest.fixture
+def other_program(db: None) -> Program:
+    return Program.objects.create(name="Family Shelter")
+
+
+type StaffFactory = Callable[..., User]
+
+
+@pytest.fixture
+def staff(program: Program) -> StaffFactory:
+    """Creates a person with a role, by default in the first program."""
+    numbers = count(1)
+
+    def create(role: str, where: Program = program, name: str = "") -> User:
+        username = f"{role}{next(numbers)}"
+        name = name or username
+        if role in OfficeRole.values:
+            return User.objects.create_user(username, display_name=name, office_role=role)
+        person = User.objects.create_user(username, display_name=name)
+        Membership.objects.create(user=person, program=where, role=role)
+        return person
+
+    return create
+
+
+type Browser = Callable[[User], Client]
+
+
+@pytest.fixture
+def signed_in() -> Browser:
+    """A browser that already passed the password and, for office roles, the code."""
+
+    def sign_in(person: User) -> Client:
+        browser = Client()
+        browser.force_login(person)
+        session = browser.session
+        session["office"] = person.needs_second_factor
+        session.save()
+        return browser
+
+    return sign_in
+
+
+@pytest.fixture
+def worker(staff: StaffFactory) -> User:
+    return staff(Role.OUTREACH_WORKER, name="Rosa Lind")
+
+
+@pytest.fixture
+def case_manager(staff: StaffFactory) -> User:
+    return staff(Role.CASE_MANAGER, name="Ines Moore")
+
+
+@pytest.fixture
+def manager(staff: StaffFactory) -> User:
+    return staff(Role.PROGRAM_MANAGER, name="Paul Grant")
+
+
+@pytest.fixture
+def executive(staff: StaffFactory) -> User:
+    return staff(OfficeRole.EXECUTIVE)
+
+
+@pytest.fixture
+def administrator(staff: StaffFactory) -> User:
+    return staff(OfficeRole.ADMINISTRATOR)

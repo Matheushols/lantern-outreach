@@ -3,6 +3,8 @@ from datetime import timedelta
 
 from django.contrib.auth import logout
 from django.http import HttpRequest, HttpResponse
+from django.shortcuts import redirect
+from django.urls import reverse
 
 from lantern.organization.models import User
 
@@ -11,8 +13,9 @@ FIELD_LIMIT = timedelta(hours=14)
 
 
 class SessionPolicy:
-    """Ends office sessions after 30 idle minutes.
+    """Asks for a new password after a temporary one, and ends idle office sessions.
 
+    Office sessions end after 30 minutes without activity.
     Field sessions last for the shift: signing in gives them a fixed end, so they are not renewed.
     """
 
@@ -24,4 +27,8 @@ class SessionPolicy:
             request.session.modified = True  # saving it again starts the 30 minutes again
         elif isinstance(request.user, User) and request.user.needs_second_factor:
             logout(request)  # received an office role after signing in with a password only
+        if isinstance(request.user, User) and request.user.must_change_password:
+            allowed = {reverse("change-password"), reverse("sign-out")}
+            if request.path not in allowed:
+                return redirect("change-password")
         return self.get_response(request)

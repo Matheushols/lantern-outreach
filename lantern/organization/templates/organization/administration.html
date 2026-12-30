@@ -1,0 +1,11 @@
+{% extends "organization/base.html" %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+<ul class="plain card">
+  <li><a href="{% url 'users' %}">Users and roles</a></li>
+  {% for kind, listing in listings.items %}
+  <li><a href="{% url 'listing' kind %}">{{ listing.title }}</a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,1 +1,3 @@
-
+{% if "administrator" in user.roles %}
+<a href="{% url 'administration' %}">Administration</a>
+{% endif %}
