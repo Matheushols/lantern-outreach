@@ -1,7 +1,10 @@
 from django.urls import path
 
-from lantern.organization import views
+from lantern.organization import views as organization
 
 urlpatterns = [
-    path("health/", views.health, name="health"),
+    path("health/", organization.health, name="health"),
+    path("sign-in/", organization.sign_in, name="sign-in"),
+    path("sign-out/", organization.sign_out, name="sign-out"),
+    path("", organization.home, name="home"),
 ]
