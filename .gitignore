@@ -1,0 +1,16 @@
+.env
+secrets/
+backups/
+.venv/
+__pycache__/
+*.pyc
+.*_cache/
+.hypothesis/
+.import_linter_cache/
+*.egg-info/
+node_modules/
+/staticfiles/
+/lantern/outreach/static/field/
+/lantern/organization/static/vendor/
+/field/test-results/
+/field/playwright-report/

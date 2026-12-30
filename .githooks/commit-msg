@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuses a message that breaks the rules of the project (README, section 22).
+if [ "$(head -n 1 "$1" | wc -m)" -gt 73 ]; then
+  echo "The first line must have at most 72 characters." >&2
+  exit 1
+fi
+if grep -qiE '^(co-authored-by|[a-z-]+-session):|generated (with|by) ' "$1"; then
+  echo "Remove the co-author or generated-by line." >&2
+  exit 1
+fi
