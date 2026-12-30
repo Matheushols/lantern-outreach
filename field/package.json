@@ -5,9 +5,11 @@
   "scripts": {
     "build": "node build.mjs",
     "types": "tsc -p .",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\"",
+    "e2e": "npm run build && playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "esbuild": "0.28.2",
     "typescript": "7.1.2"

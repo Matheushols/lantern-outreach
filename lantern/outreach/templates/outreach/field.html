@@ -12,11 +12,39 @@
 <body>
 {# This page is the same for everyone: it stays on the phone, so it holds nothing about anyone. #}
 <header>
-  <h1>Lantern <span id="shift-name" class="soft"></span></h1>
+  <h1>Lantern</h1>
+  <p id="status" class="soft" role="status"></p>
 </header>
 <main>
   <div id="sign-in" class="notice" hidden><p>Sign in to continue.</p><p><a href="{% url 'sign-in' %}?next={% url 'field' %}">Sign in</a></p></div>
   <div id="no-shift" class="notice" hidden><p>You are not in an open shift.</p><p><a href="{% url 'shifts' %}">Start or join a shift</a></p></div>
+  <form id="encounter" autocomplete="off" hidden>
+    <label class="field">Shift <select id="shift" name="shift"></select></label>
+    <fieldset>
+      <legend id="area-legend">Area</legend>
+      <p id="area-missing" class="notice" role="alert" hidden>Choose an area.</p>
+      <div id="areas" class="choices"></div>
+    </fieldset>
+    <fieldset>
+      <legend>What was given</legend>
+      <div id="services" class="choices"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Who</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="who" value="anonymous" checked>Anonymous</label>
+        <label class="choice"><input type="radio" name="who" value="known">Someone known</label>
+      </div>
+      <label id="hint-field" class="field" hidden>Name or nickname <input name="hint" maxlength="100"></label>
+    </fieldset>
+    <details id="more">
+      <summary>Referral, note, follow-up</summary>
+      <label class="field">Referral <select id="referral" name="referral"></select></label>
+      <label class="field">Note <textarea name="note" maxlength="500" rows="3"></textarea></label>
+      <label class="choice"><input type="checkbox" name="follow-up" value="yes">Needs follow-up</label>
+    </details>
+    <div class="save"><button id="save">Save</button></div>
+  </form>
 </main>
 </body>
 </html>

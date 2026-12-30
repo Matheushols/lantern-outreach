@@ -1,14 +1,38 @@
-import { loadFieldData } from "./field-data.ts";
+import type { Encounter } from "./encounter.ts";
+import { type FieldData, loadFieldData } from "./field-data.ts";
+import { EncounterForm } from "./form/form.ts";
 import { part } from "./page.ts";
+
+let current: FieldData | null = null;
+const waiting: Encounter[] = [];
+
+const form = new EncounterForm(async (given) => {
+  const shift = Number(part<HTMLSelectElement>("shift").value);
+  if (!current || !shift) return;
+  waiting.push({
+    id: crypto.randomUUID(),
+    shift,
+    recordedBy: current.user.id,
+    recordedAt: new Date().toISOString(),
+    ...given,
+  });
+  part("status").textContent = `Saved. ${waiting.length} waiting.`;
+  form.clear();
+});
+
+function show(data: FieldData): void {
+  current = data;
+  part("no-shift").hidden = data.shifts.length > 0;
+  part("shift").replaceChildren(
+    ...data.shifts.map((shift) => new Option(shift.name, String(shift.id))),
+  );
+  if (data.shifts.length > 0) form.show(data);
+}
 
 async function start(): Promise<void> {
   const loaded = await loadFieldData();
   part("sign-in").hidden = loaded.state !== "signed-out";
-  if (loaded.state === "ready") {
-    const [shift] = loaded.data.shifts;
-    part("shift-name").textContent = shift?.name ?? "";
-    part("no-shift").hidden = shift !== undefined;
-  }
+  if (loaded.state === "ready") show(loaded.data);
 }
 
 void start();
