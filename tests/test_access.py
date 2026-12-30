@@ -76,6 +76,9 @@ ALLOWED: dict[str, set[str]] = {
     # Reports
     "dashboard": REPORTS,
     "reports": REPORTS,
+    "freeze-report": MANAGER,
+    "frozen-reports": MANAGER,
+    "frozen-report": MANAGER,
     "export-report": REPORTS,
     "save-report": REPORTS,
     "saved-report": REPORTS,

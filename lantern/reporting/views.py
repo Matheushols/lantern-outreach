@@ -1,7 +1,8 @@
+from dataclasses import replace
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -11,7 +12,16 @@ from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, OfficeRole, Role
 from lantern.reporting.choices import Dimension, MeasureKind
 from lantern.reporting.exports import lines, to_csv, to_excel
-from lantern.reporting.forms import FilterForm, MeasureForm, ReportForm, SaveReportForm, TargetForm
+from lantern.reporting.forms import (
+    FilterForm,
+    FreezeForm,
+    MeasureForm,
+    ReportForm,
+    SaveReportForm,
+    TargetForm,
+)
+from lantern.reporting.freezing import compare, freeze, programs_of, readable_by
+from lantern.reporting.measures import Scope
 from lantern.reporting.models import ContractTarget, Measure, SavedReport
 from lantern.reporting.progress import progress
 from lantern.reporting.tables import needs_protection, table_for
@@ -99,6 +109,7 @@ def reports(request: StaffRequest) -> HttpResponse:
             "table": table_for(form.report_question(), protected=protected),
             "definition": urlencode(form.definition()),
             "save_form": SaveReportForm(),
+            "freeze_form": FreezeForm(),
         }
     return render(request, "reporting/reports.html", context)
 
@@ -153,3 +164,41 @@ def export_report(request: StaffRequest) -> HttpResponse:
         content_type=sheet if excel else "text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )
+
+
+@only_program_managers
+@require_POST
+def freeze_report(request: StaffRequest) -> HttpResponse:
+    form = ReportForm(request.user, request.GET)
+    naming = FreezeForm(request.POST)
+    if not form.is_valid() or not naming.is_valid():
+        messages.error(request, "Not frozen. Write a title and who receives it.")
+        return redirect(f"{reverse('reports')}?{request.GET.urlencode()}")
+    question = form.report_question()
+    managed = request.user.programs(Role.PROGRAM_MANAGER).values_list("pk", flat=True)
+    if question.program is None:
+        # Fixed now, so that a program joined later does not change what was sent.
+        question = replace(question, scope=Scope(frozenset(managed)))
+    if not programs_of(question) <= set(managed):
+        messages.error(request, "You can only freeze reports of programs that you manage.")
+        return redirect("frozen-reports")
+    data = naming.cleaned_data
+    report = freeze(question, data["title"], data["sent_to"], request.user)
+    AuditEntry.record(request.user, "froze", report)
+    messages.success(request, "Frozen. These figures will not change.")
+    return redirect("frozen-report", report.pk)
+
+
+@only_program_managers
+def frozen_reports(request: StaffRequest) -> HttpResponse:
+    context = {"found": readable_by(request.user)}
+    return render(request, "reporting/frozen_reports.html", context)
+
+
+@only_program_managers
+def frozen_report(request: StaffRequest, pk: int) -> HttpResponse:
+    report = next((found for found in readable_by(request.user) if found.pk == pk), None)
+    if not report:
+        raise Http404
+    context = {"report": report, "comparison": compare(report)}
+    return render(request, "reporting/frozen_report.html", context)

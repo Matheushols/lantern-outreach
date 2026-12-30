@@ -4,9 +4,11 @@ import io
 import pytest
 from openpyxl import load_workbook
 
-from lantern.organization.models import Area, AuditEntry, ServiceType, User
-from lantern.reporting.models import SavedReport
-from tests.conftest import Browser, EncounterFactory
+from lantern.clients.links import link
+from lantern.clients.models import LinkOrigin
+from lantern.organization.models import Area, AuditEntry, Program, Role, ServiceType, User
+from lantern.reporting.models import FrozenReport, SavedReport
+from tests.conftest import Browser, EncounterFactory, PersonFactory, StaffFactory
 
 BY_AREA = {"kind": "encounters", "group_1": "area", "period": "this_year"}
 
@@ -113,3 +115,30 @@ def test_p04_a_cell_that_looks_like_a_formula_is_text(
     cells = [cell for row in load_workbook(io.BytesIO(file)).active.iter_rows() for cell in row]
     [cell] = [cell for cell in cells if cell.value == "=1+1"]
     assert cell.data_type == "s"
+
+
+def test_p05_a_frozen_report_does_not_change(
+    signed_in: Browser,
+    manager: User,
+    case_manager: User,
+    staff: StaffFactory,
+    other_program: Program,
+    encounter: EncounterFactory,
+    person: PersonFactory,
+) -> None:
+    blanket = encounter()
+    browser = signed_in(manager)
+    data = {"freeze-title": "First quarter", "freeze-sent_to": "The city"}
+    definition = "kind=distinct_clients&group_1=area&period=this_year"
+    browser.post(f"/reports/freeze/?{definition}", data)
+    page = f"/reports/frozen/{FrozenReport.objects.get().pk}/"
+    before = browser.get(page).context["comparison"]
+    assert (before.then, before.now) == (0, 0)
+
+    link(blanket, person(), LinkOrigin.RECOGNISED, case_manager)
+    after = browser.get(page).context["comparison"]
+    assert after.sent == before.sent
+    assert (after.then, after.now, after.difference) == (0, 1, 1)
+    assert after.rows == [(("Old Rail Yard",), 0, 1, 1)]
+
+    assert signed_in(staff(Role.PROGRAM_MANAGER, other_program)).get(page).status_code == 404

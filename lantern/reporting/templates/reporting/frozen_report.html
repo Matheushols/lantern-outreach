@@ -1,0 +1,16 @@
+{% extends "organization/base.html" %}
+{% block title %}{{ report }}{% endblock %}
+{% block content %}
+<h1>{{ report }}</h1>
+<p>Sent to {{ report.sent_to }} on {{ report.frozen_at|date:"j F Y, H:i" }} by {{ report.frozen_by }}. It counts from {{ comparison.sent.question.first|date:"j F Y" }} to {{ comparison.sent.question.last|date:"j F Y" }}.</p>
+<div class="columns">
+<section><h2>As it was sent</h2>{% include "reporting/table.html" with table=comparison.sent %}</section>
+<section><h2>What changed since</h2>
+<p class="soft">With every count, only for the organisation. Links and corrections made later explain the differences.</p>
+<div class="scroll"><table>
+  <thead><tr>{% for header in comparison.sent.headers %}<th scope="col">{{ header }}</th>{% endfor %}<th scope="col" class="number">Then</th><th scope="col" class="number">Now</th><th scope="col" class="number">Difference</th></tr></thead>
+  <tbody>{% for labels, then, now, difference in comparison.rows %}<tr>{% for label in labels %}<td>{{ label }}</td>{% endfor %}<td class="number">{{ then }}</td><td class="number">{{ now }}</td><td class="number">{{ difference }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr>{% if comparison.sent.headers %}<th scope="row" colspan="{{ comparison.sent.headers|length }}">Total</th>{% endif %}<td class="number">{{ comparison.then }}</td><td class="number">{{ comparison.now }}</td><td class="number">{{ comparison.difference }}</td></tr></tfoot>
+</table></div></section>
+</div>
+{% endblock %}

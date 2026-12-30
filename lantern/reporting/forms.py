@@ -15,7 +15,7 @@ from lantern.organization.models import (
 )
 from lantern.reporting.choices import Dimension, MeasureKind
 from lantern.reporting.measures import Question, Scope
-from lantern.reporting.models import ContractTarget, Measure, SavedReport
+from lantern.reporting.models import ContractTarget, FrozenReport, Measure, SavedReport
 from lantern.reporting.periods import Period, days_of
 
 
@@ -161,3 +161,11 @@ class SaveReportForm(forms.ModelForm[SavedReport]):
     class Meta:
         model = SavedReport
         fields = ["name", "shared_with"]
+
+
+class FreezeForm(forms.ModelForm[FrozenReport]):
+    prefix = "freeze"
+
+    class Meta:
+        model = FrozenReport
+        fields = ["title", "sent_to"]

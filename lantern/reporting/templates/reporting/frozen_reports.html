@@ -1,0 +1,9 @@
+{% extends "organization/base.html" %}
+{% block title %}Reports that were sent{% endblock %}
+{% block content %}
+<h1>Reports that were sent</h1>
+<ul class="plain card">
+  {% for report in found %}<li><a href="{% url 'frozen-report' report.pk %}">{{ report }}</a> <span class="soft">sent to {{ report.sent_to }}, {{ report.frozen_at|date:"j M Y" }}, by {{ report.frozen_by }}</span></li>
+  {% empty %}<li>None yet. Build a report and freeze it.</li>{% endfor %}
+</ul>
+{% endblock %}

@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date
 
 from django.db import models
+from django.utils import timezone
 
 from lantern.organization.models import (
     Area,
@@ -84,3 +85,23 @@ class SavedReport(models.Model):
     def readable_by(cls, user: User) -> models.QuerySet[SavedReport]:
         shared = models.Q(shared_with__in=user.roles)
         return cls.objects.filter(models.Q(owner=user) | shared).select_related("owner")
+
+
+class FrozenReport(models.Model):
+    """A report as it was sent. It never changes, whatever is linked or corrected later."""
+
+    title = models.CharField(max_length=100)
+    sent_to = models.CharField("sent to", max_length=100)
+    question = models.JSONField()
+    # Every count, also those that were hidden in the copy that was sent.
+    cells = models.JSONField()
+    total = models.PositiveIntegerField()
+    additive = models.BooleanField()
+    frozen_at = models.DateTimeField(default=timezone.now)
+    frozen_by = models.ForeignKey(User, models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-frozen_at"]
+
+    def __str__(self) -> str:
+        return self.title
