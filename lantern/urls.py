@@ -84,6 +84,7 @@ urlpatterns = [
     path("cases/<int:pk>/state/", casework.change_state, name="change-state"),
     path("dashboard/", reporting.dashboard, name="dashboard"),
     path("reports/", reporting.reports, name="reports"),
+    path("reports/export/", reporting.export_report, name="export-report"),
     path("reports/save/", reporting.save_report, name="save-report"),
     path("reports/saved/<int:pk>/", reporting.saved_report, name="saved-report"),
     path("targets/", reporting.targets, name="targets"),

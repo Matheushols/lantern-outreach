@@ -17,6 +17,11 @@
 <p class="soft">From {{ table.question.first|date:"j F Y" }} to {{ table.question.last|date:"j F Y" }}.</p>
 {% include "reporting/table.html" %}
 <div class="columns">
+<section class="card"><h2>Export</h2>
+  <p>For funders and anyone outside. Small groups are hidden, but someone still has to read it before it is sent.</p>
+  <p class="row"><a class="button quiet" href="{% url 'export-report' %}?{{ definition }}&amp;format=xlsx">Excel</a><a class="button quiet" href="{% url 'export-report' %}?{{ definition }}&amp;format=csv">CSV</a></p>
+  {% if not table.protected %}<p>Only for people who may open the profiles: <a href="{% url 'export-report' %}?{{ definition }}&amp;format=xlsx&amp;internal">Excel with every count</a>, <a href="{% url 'export-report' %}?{{ definition }}&amp;format=csv&amp;internal">CSV with every count</a>.</p>{% endif %}
+</section>
 <form method="post" action="{% url 'save-report' %}?{{ definition }}" class="card">{% csrf_token %}<h2>Save this report</h2>{{ save_form }}<button class="quiet">Save</button></form>
 </div>
 {% endif %}

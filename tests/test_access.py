@@ -76,6 +76,7 @@ ALLOWED: dict[str, set[str]] = {
     # Reports
     "dashboard": REPORTS,
     "reports": REPORTS,
+    "export-report": REPORTS,
     "save-report": REPORTS,
     "saved-report": REPORTS,
     "targets": MANAGERS,
@@ -108,5 +109,5 @@ def test_each_role_on_each_page(role: str, staff: StaffFactory, signed_in: Brows
     for pattern in urlpatterns:
         if pattern.name in ALLOWED:
             status = browser.get(address(pattern)).status_code
-            expected = {200, 404, 405} if role in ALLOWED[pattern.name] else {403}
+            expected = {200, 302, 404, 405} if role in ALLOWED[pattern.name] else {403}
             assert status in expected, f"{role} on {pattern.name}"

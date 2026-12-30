@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, OfficeRole, Role
 from lantern.reporting.choices import Dimension, MeasureKind
+from lantern.reporting.exports import lines, to_csv, to_excel
 from lantern.reporting.forms import FilterForm, MeasureForm, ReportForm, SaveReportForm, TargetForm
 from lantern.reporting.models import ContractTarget, Measure, SavedReport
 from lantern.reporting.progress import progress
@@ -128,3 +129,27 @@ def saved_report(request: StaffRequest, pk: int) -> HttpResponse:
             messages.success(request, "Deleted.")
         return redirect("reports")
     return redirect(f"{reverse('reports')}?{urlencode(report.definition)}")
+
+
+@anyone_with_reports
+def export_report(request: StaffRequest) -> HttpResponse:
+    """The numbers of the page, in a file. A copy for third parties hides small groups (R17)."""
+    form = ReportForm(request.user, request.GET)
+    if not form.is_valid():
+        messages.error(request, "Choose the report first.")
+        return redirect("reports")
+    protected = needs_protection(request.user) or "internal" not in request.GET
+    rows = lines(table_for(form.report_question(), protected=protected), request.user)
+    excel = request.GET.get("format") == "xlsx"
+    AuditEntry.record(
+        request.user,
+        f"exported a report ({'protected' if protected else 'internal'}),",
+        request.user,
+    )
+    sheet = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    name = f"lantern-{timezone.localdate()}.{'xlsx' if excel else 'csv'}"
+    return HttpResponse(
+        to_excel(rows) if excel else to_csv(rows),
+        content_type=sheet if excel else "text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )

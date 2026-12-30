@@ -1,6 +1,10 @@
-import pytest
+import csv
+import io
 
-from lantern.organization.models import ServiceType, User
+import pytest
+from openpyxl import load_workbook
+
+from lantern.organization.models import Area, AuditEntry, ServiceType, User
 from lantern.reporting.models import SavedReport
 from tests.conftest import Browser, EncounterFactory
 
@@ -60,3 +64,52 @@ def test_a_shared_report_shows_each_reader_their_own_figures(
 def test_the_executive_does_not_compare_people(signed_in: Browser, executive: User) -> None:
     page = signed_in(executive).get("/reports/", {**BY_AREA, "group_1": "staff"})
     assert "table" not in page.context
+
+
+def read_csv(content: bytes) -> list[list[str]]:
+    return list(csv.reader(io.StringIO(content.decode("utf-8-sig"))))
+
+
+def test_p01_dashboard_report_and_exports_agree(
+    signed_in: Browser, manager: User, encounter: EncounterFactory
+) -> None:
+    for _ in range(3):
+        encounter()
+    browser = signed_in(manager)
+    dashboard = browser.get("/dashboard/", {"period": "this_year"}).context["tables"][0]
+    report = browser.get("/reports/", BY_AREA).context["table"]
+    assert dashboard.rows == report.rows == [(("Old Rail Yard",), 3)]
+    internal = {**BY_AREA, "internal": ""}
+    in_csv = read_csv(browser.get("/reports/export/", internal).content)
+    assert in_csv[-2:] == [["Old Rail Yard", "3"], ["Total", "3"]]
+    file = browser.get("/reports/export/", {**internal, "format": "xlsx"}).content
+    sheet = load_workbook(io.BytesIO(file)).active
+    assert [[cell.value for cell in row] for row in sheet.iter_rows()][-2:] == [
+        ["Old Rail Yard", 3],
+        ["Total", 3],
+    ]
+
+
+def test_an_export_is_protected_unless_asked_otherwise(
+    signed_in: Browser, manager: User, executive: User, encounter: EncounterFactory
+) -> None:
+    encounter()
+    for person, extra in [(manager, {}), (executive, {"internal": ""})]:
+        rows = read_csv(signed_in(person).get("/reports/export/", {**BY_AREA, **extra}).content)
+        assert rows[-1] == ["Total", "not shown"]
+        assert f"Exported by {person}" in rows[1][0]
+    assert AuditEntry.objects.filter(action__startswith="exported").count() == 2
+
+
+def test_p04_a_cell_that_looks_like_a_formula_is_text(
+    signed_in: Browser, manager: User, encounter: EncounterFactory
+) -> None:
+    Area.objects.create(name="=1+1")
+    encounter(area=Area.objects.get(name="=1+1").pk)
+    browser = signed_in(manager)
+    data = {**BY_AREA, "internal": ""}
+    assert read_csv(browser.get("/reports/export/", data).content)[-2][0] == "'=1+1"
+    file = browser.get("/reports/export/", {**data, "format": "xlsx"}).content
+    cells = [cell for row in load_workbook(io.BytesIO(file)).active.iter_rows() for cell in row]
+    [cell] = [cell for cell in cells if cell.value == "=1+1"]
+    assert cell.data_type == "s"
