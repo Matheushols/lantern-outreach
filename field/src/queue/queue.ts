@@ -16,3 +16,7 @@ export async function add(record: Waiting): Promise<void> {
 export function all(): Promise<Waiting[]> {
   return run<Waiting[]>("queue", "readonly", (store) => store.getAll());
 }
+
+export async function remove(ids: readonly string[]): Promise<void> {
+  for (const id of ids) await run("queue", "readwrite", (store) => store.delete(id));
+}

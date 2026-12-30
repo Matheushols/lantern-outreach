@@ -31,8 +31,9 @@ test("nothing that the server answered is kept with the app", async ({ page }) =
   expect(kept.filter((url) => url !== "/field/" && !url.startsWith("/static/"))).toEqual([]);
 });
 
-test("F03: the storage of the phone has nothing readable", async ({ page }) => {
+test("F03: the storage of the phone has nothing readable", async ({ page, context }) => {
   await signIn(page);
+  await context.setOffline(true);
   await page.getByText("Harbor").tap();
   await page.getByText("Someone known").tap();
   await page.getByLabel("Name or nickname").fill("Captain Finch");

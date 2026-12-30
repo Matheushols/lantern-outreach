@@ -13,7 +13,7 @@ test("F01: an anonymous encounter takes at most 5 taps and asks no name", async 
   await page.getByRole("button", { name: "Food" }).tap();
   await page.getByRole("button", { name: "Save" }).tap();
 
-  await expect(page.getByRole("status")).toContainText("1 waiting");
+  await expect(page.getByRole("status")).toContainText("Everything was sent");
   await expect(page.getByLabel("Harbor"), "the area stays for the next person").toBeChecked();
   await expect(page.getByRole("button", { name: "Socks", exact: true })).toBeVisible();
 });
