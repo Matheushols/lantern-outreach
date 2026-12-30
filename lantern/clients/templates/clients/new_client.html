@@ -1,0 +1,10 @@
+{% extends "organization/base.html" %}
+{% block title %}New profile{% endblock %}
+{% block content %}
+<h1>New profile</h1>
+<form method="post" class="narrow">{% csrf_token %}
+  <section class="card"><h2>1. Consent</h2>{{ consent }}</section>
+  <section class="card"><h2>2. Profile</h2>{{ profile }}</section>
+  <button>Create profile</button>
+</form>
+{% endblock %}

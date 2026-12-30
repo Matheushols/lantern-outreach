@@ -1,0 +1,41 @@
+from typing import Any
+
+from django import forms
+
+from lantern.clients.models import Client, Consent, ConsentScope
+from lantern.organization.models import Program, Role, User
+
+
+class ConsentForm(forms.Form):
+    agreed = forms.BooleanField(
+        label="The person agreed to have a profile",
+        help_text="Explain first what is kept, who sees it, and that they can change their mind.",
+        error_messages={"required": "Without consent there is no profile. The help continues."},
+    )
+    sharing = forms.BooleanField(
+        required=False,
+        label="They also agreed to show it to other programs",
+        help_text="Help does not depend on this answer.",
+    )
+    method = forms.ChoiceField(label="How they agreed", choices=Consent.Method)
+
+    def scopes(self) -> list[str]:
+        sharing = [ConsentScope.SHARING] if self.cleaned_data["sharing"] else []
+        return [ConsentScope.PROFILE, *sharing]
+
+
+class ProfileForm(forms.ModelForm[Client]):
+    class Meta:
+        model = Client
+        fields = ["display_name", "birth_date", "basic_needs"]
+        labels = {"display_name": "Name or nickname"}
+        widgets = {"birth_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+
+class NewProfileForm(ProfileForm):
+    program = forms.ModelChoiceField(Program.objects.none(), empty_label=None)
+
+    def __init__(self, user: User, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        programs = user.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
+        self.fields["program"].queryset = programs  # type: ignore[attr-defined]

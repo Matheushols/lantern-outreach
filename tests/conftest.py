@@ -11,6 +11,9 @@ from cryptography.hazmat.primitives.serialization import load_der_public_key
 from django.test import Client
 from django.utils import timezone
 
+from lantern.clients.models import Client as Person
+from lantern.clients.models import Consent, ConsentScope
+from lantern.clients.profiles import create_profile
 from lantern.organization.models import (
     Area,
     Membership,
@@ -185,3 +188,27 @@ def phone(signed_in: Browser) -> Browser:
         return browser
 
     return open_app
+
+
+type PersonFactory = Callable[..., Person]
+
+
+@pytest.fixture
+def person(program: Program, case_manager: User) -> PersonFactory:
+    """Creates someone who agreed to have a profile, by default in the first program."""
+
+    def create(
+        name: str = "Walter Finch",
+        where: Program = program,
+        sharing: bool = False,
+        **fields: object,
+    ) -> Person:
+        return create_profile(
+            Person(display_name=name, **fields),
+            program=where,
+            scopes=[ConsentScope.PROFILE, *([ConsentScope.SHARING] if sharing else [])],
+            method=Consent.Method.SPOKEN,
+            author=case_manager,
+        )
+
+    return create

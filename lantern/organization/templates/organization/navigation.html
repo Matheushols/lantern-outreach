@@ -2,6 +2,9 @@
 <a href="{% url 'field' %}">Field app</a>
 <a href="{% url 'shifts' %}">Shifts</a>
 {% endif %}
+{% if "program_manager" in user.roles or "case_manager" in user.roles %}
+<a href="{% url 'new-client' %}">New profile</a>
+{% endif %}
 {% if "program_manager" in user.roles %}
 <a href="{% url 'rejected-records' %}">Records to review</a>
 <a href="{% url 'phones' %}">Phones</a>

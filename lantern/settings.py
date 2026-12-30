@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.postgres",
     "lantern.organization",
     "lantern.outreach",
+    "lantern.clients",
 ]
 
 MIDDLEWARE = [

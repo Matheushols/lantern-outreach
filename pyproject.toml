@@ -44,7 +44,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S"]
+"tests/**" = ["S", "PT012"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -69,4 +69,10 @@ root_package = "lantern"
 name = "organization depends on no other module"
 type = "forbidden"
 source_modules = ["lantern.organization"]
-forbidden_modules = ["lantern.outreach"]
+forbidden_modules = ["lantern.outreach", "lantern.clients"]
+
+[[tool.importlinter.contracts]]
+name = "outreach depends only on organization"
+type = "forbidden"
+source_modules = ["lantern.outreach"]
+forbidden_modules = ["lantern.clients"]
