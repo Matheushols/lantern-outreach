@@ -1,6 +1,8 @@
+import pytest
 from django.test import Client
 
 
+@pytest.mark.django_db
 def test_health_answers_without_signing_in(client: Client) -> None:
     response = client.get("/health/")
 
