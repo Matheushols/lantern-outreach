@@ -43,7 +43,7 @@ def test_creates_a_user_who_must_choose_a_password(
     assert browser.get("/").headers["Location"] == "/change-password/"
     new = "nine quiet harbours"
     browser.post("/change-password/", {"new_password1": new, "new_password2": new})
-    assert browser.get("/").status_code == 200
+    assert browser.get("/shifts/").status_code == 200
 
 
 def test_an_office_role_excludes_programs(

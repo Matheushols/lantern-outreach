@@ -1,0 +1,39 @@
+{% extends "organization/base.html" %}
+{% block title %}Shifts{% endblock %}
+{% block content %}
+<h1>Shifts</h1>
+<div class="columns">
+<section>
+  <h2>Open now</h2>
+  {% for shift in open_shifts %}
+  <div class="card">
+    <p><strong>{{ shift }}</strong><br>
+    <span class="soft">Since {{ shift.starts_at|date:"H:i" }}, with {% for worker in shift.workers.all %}{{ worker }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></p>
+    <div class="row">
+    {% if user in shift.workers.all %}
+      <form method="post" action="{% url 'end-shift' shift.pk %}">{% csrf_token %}<button class="quiet">End shift</button></form>
+    {% else %}
+      <form method="post" action="{% url 'join-shift' shift.pk %}">{% csrf_token %}<button>Join</button></form>
+      {% if "program_manager" in user.roles %}<form method="post" action="{% url 'end-shift' shift.pk %}">{% csrf_token %}<button class="quiet">End shift</button></form>{% endif %}
+    {% endif %}
+    </div>
+  </div>
+  {% empty %}<p>No shift is open.</p>
+  {% endfor %}
+</section>
+<section>
+  <h2>Start a shift</h2>
+  <form method="post" class="card">{% csrf_token %}
+    {{ form }}
+    <button>Start shift</button>
+  </form>
+</section>
+</div>
+<h2>Past shifts</h2>
+<ul class="plain card">
+  {% for shift in past_shifts %}
+  <li>{{ shift }} <span class="soft">{{ shift.starts_at|date:"H:i" }}–{{ shift.ended_at|date:"H:i" }}</span></li>
+  {% empty %}<li>None yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

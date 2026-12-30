@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import cached_property
 from typing import Any, ClassVar
 
@@ -8,7 +8,7 @@ import pyotp
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from lantern.organization.encryption import decrypt, encrypt
@@ -179,6 +179,47 @@ class Partner(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class ShiftQuerySet(models.QuerySet["Shift"]):
+    def visible_to(self, user: User) -> ShiftQuerySet:
+        """Workers see the shifts they took part in. Managers see those of their programs."""
+        managed = user.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
+        own = Q(program__in=user.programs(), pk__in=user.shifts.values("pk"))
+        return self.filter(Q(program__in=managed) | own)
+
+    def open(self) -> ShiftQuerySet:
+        return self.filter(ended_at=None)
+
+
+class Shift(models.Model):
+    program = models.ForeignKey(Program, models.PROTECT, related_name="shifts")
+    workers = models.ManyToManyField(User, related_name="shifts")
+    starts_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+    # The day the shift started. Everything in the shift counts on it, even after midnight (R04).
+    service_date = models.DateField(editable=False, db_index=True)
+
+    objects = ShiftQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-starts_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ended_at=None) | Q(ended_at__gte=models.F("starts_at")),
+                name="shift_ends_after_it_starts",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.program}, {self.service_date:%d %B %Y}"
+
+    @classmethod
+    def start(cls, program: Program, worker: User, starts_at: datetime) -> Shift:
+        day = timezone.localdate(starts_at)
+        shift = cls.objects.create(program=program, starts_at=starts_at, service_date=day)
+        shift.workers.add(worker)
+        return shift
 
 
 def code_step(secret: str, code: str) -> int | None:

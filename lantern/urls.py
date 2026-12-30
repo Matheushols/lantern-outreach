@@ -1,6 +1,6 @@
 from django.urls import path
 
-from lantern.organization import administration
+from lantern.organization import administration, shifts
 from lantern.organization import views as organization
 
 urlpatterns = [
@@ -26,5 +26,8 @@ urlpatterns = [
     path("administration/<slug:kind>/", administration.listing, name="listing"),
     path("administration/<slug:kind>/new/", administration.listing_item, name="new-listing-item"),
     path("administration/<slug:kind>/<int:pk>/", administration.listing_item, name="listing-item"),
+    path("shifts/", shifts.shifts, name="shifts"),
+    path("shifts/<int:pk>/join/", shifts.join_shift, name="join-shift"),
+    path("shifts/<int:pk>/end/", shifts.end_shift, name="end-shift"),
     path("", organization.home, name="home"),
 ]

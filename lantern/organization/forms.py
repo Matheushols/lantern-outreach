@@ -1,8 +1,10 @@
+from datetime import datetime, timedelta
 from typing import Any
 
 from django import forms
 from django.contrib.auth import authenticate
 from django.forms import BaseInlineFormSet, inlineformset_factory
+from django.utils import timezone
 
 from lantern.organization.models import (
     Area,
@@ -77,6 +79,27 @@ class PartnerForm(forms.ModelForm[Partner]):
     class Meta:
         model = Partner
         fields = ["name", "is_active"]
+
+
+class ShiftForm(forms.Form):
+    program = forms.ModelChoiceField(Program.objects.none(), empty_label=None)
+    starts_at = forms.DateTimeField(
+        label="Start",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+    )
+
+    def __init__(self, user: User, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.initial["starts_at"] = timezone.localtime().replace(second=0, microsecond=0)
+        programs = self.fields["program"]
+        assert isinstance(programs, forms.ModelChoiceField)  # noqa: S101
+        programs.queryset = user.programs()
+
+    def clean_starts_at(self) -> datetime:
+        starts_at: datetime = self.cleaned_data["starts_at"]
+        if abs(starts_at - timezone.now()) > timedelta(hours=24):
+            raise forms.ValidationError("A shift starts within one day of now.")
+        return starts_at
 
 
 class UserForm(forms.ModelForm[User]):

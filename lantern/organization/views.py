@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from lantern.organization.access import StaffRequest
 from lantern.organization.forms import CodeForm, SignInForm
 from lantern.organization.middleware import FIELD_LIMIT, OFFICE_IDLE_SECONDS
-from lantern.organization.models import OfficeRole, SignInFailure, User, code_step
+from lantern.organization.models import OfficeRole, Role, SignInFailure, User, code_step
 
 
 @login_not_required
@@ -93,6 +93,9 @@ def change_password(request: StaffRequest) -> HttpResponse:
 # The first page of each role. The order matters for people with more than one.
 FIRST_PAGE = {
     OfficeRole.ADMINISTRATOR: "administration",
+    Role.PROGRAM_MANAGER: "shifts",
+    Role.CASE_MANAGER: "shifts",
+    Role.OUTREACH_WORKER: "shifts",
 }
 
 
