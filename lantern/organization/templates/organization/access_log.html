@@ -4,7 +4,7 @@
 <h1>Access log</h1>
 <p class="soft">Reading leaves a trace here too. Names of clients are never written, only their numbers.</p>
 <form class="card row">{{ form }}<button>Filter</button></form>
-<div class="scroll"><table>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
   <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">What</th></tr></thead>
   <tbody>
   {% for entry, name in rows %}

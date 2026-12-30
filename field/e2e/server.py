@@ -1,25 +1,9 @@
-"""Starts Lantern for the browser tests, with a new database each time."""
+"""Starts Lantern for the tests of the field app."""
 
-import os
-import sys
-from pathlib import Path
+from new_database import prepare, serve
 
-import psycopg
+prepare("lantern_browser")
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-os.environ["DJANGO_SETTINGS_MODULE"] = "tests.settings"
-SERVER = "postgres://lantern:test@127.0.0.1:55432"
-os.environ["DATABASE_URL"] = f"{SERVER}/lantern_browser"
-
-with psycopg.connect(f"{SERVER}/lantern", autocommit=True) as connection:
-    connection.execute("DROP DATABASE IF EXISTS lantern_browser WITH (FORCE)")
-    connection.execute("CREATE DATABASE lantern_browser")
-
-import django  # noqa: E402
-
-django.setup()
-
-from django.core.management import call_command  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
 from lantern.organization.models import (  # noqa: E402
@@ -33,7 +17,6 @@ from lantern.organization.models import (  # noqa: E402
     User,
 )
 
-call_command("migrate", verbosity=0)
 program = Program.objects.create(name="Night Outreach")
 rosa = User.objects.create_user("rosa", "a warm cup of tea", display_name="Rosa Lind")
 Membership.objects.create(user=rosa, program=program, role=Role.OUTREACH_WORKER)
@@ -47,4 +30,4 @@ for position, name in enumerate(["Socks", "Food", "Water", "Naloxone", "Conversa
     ServiceType.objects.create(name=name, position=position)
 Partner.objects.create(name="Lakeport Clinic")
 
-call_command("runserver", "127.0.0.1:8765", "--noreload", "--insecure")
+serve(8765)

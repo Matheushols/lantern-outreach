@@ -26,7 +26,9 @@ def test_filters(signed_in: Browser, manager: User, encounter: EncounterFactory)
     harbor = Area.objects.create(name="Harbor")
     encounter(), encounter(area=harbor.pk)
     browser = signed_in(manager)
-    assert browser.get("/dashboard/").context["headlines"][0].total == 2
+    first_page = browser.get("/dashboard/")
+    assert first_page.context["headlines"][0].total == 2
+    assert '<option value="this_quarter" selected>' in first_page.text
     only_harbor = browser.get("/dashboard/", {"area": harbor.pk}, headers={"HX-Request": "1"})
     assert only_harbor.context["headlines"][0].total == 1
     assert "<html" not in only_harbor.text

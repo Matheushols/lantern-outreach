@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Phones</h1>
 <p class="soft">Block a phone as soon as it is lost. Its session ends, and nothing it still has can be read or sent.</p>
-<div class="scroll"><table>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
   <thead><tr><th scope="col">Phone</th><th scope="col">First seen</th><th scope="col">Last sync</th><th scope="col">State</th><th scope="col"><span class="soft">Change</span></th></tr></thead>
   <tbody>
   {% for phone in phones %}

@@ -22,7 +22,7 @@
   <dt>New encounters</dt><dd>{{ preview.new }}</dd>
   <dt>Different people named</dt><dd>{{ preview.people }}</dd>
 </dl>
-<div class="scroll"><table>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
   <thead><tr><th scope="col">Month</th><th scope="col" class="number">Encounters</th><th scope="col" class="number">Units given</th></tr></thead>
   <tbody>{% for month, encounters, units in preview.months %}<tr><td>{{ month }}</td><td class="number">{{ encounters }}</td><td class="number">{{ units }}</td></tr>{% endfor %}</tbody>
 </table></div>
@@ -34,7 +34,7 @@
 {% endif %}
 {% if batch.status == "loaded" or batch.status == "signed" %}
 <section class="card">
-<p>{{ batch.encounters.count }} encounters and {{ batch.clients.count }} profiles were created on {{ batch.loaded_at|date:"j F Y, H:i" }}, approved by {{ batch.approved_by }}.</p>
+<p>{% with encounters=batch.encounters.count profiles=batch.clients.count %}{{ encounters }} encounter{{ encounters|pluralize }} and {{ profiles }} profile{{ profiles|pluralize }}{% endwith %} were created on {{ batch.loaded_at|date:"j F Y, H:i" }}, approved by {{ batch.approved_by }}.</p>
 {% if batch.status == "loaded" %}
 <div class="row">
 <form method="post" action="{% url 'sign-import' batch.pk %}">{% csrf_token %}<button>The totals are right: sign off</button></form>
@@ -47,7 +47,7 @@
 {% if page.object_list %}
 <h2>Rows as they came</h2>
 {% if problems %}<p><strong>{{ problems }} row{{ problems|pluralize }} with problems.</strong> <a href="?problems">Show only these</a> · <a href="?">Show all</a></p>{% endif %}
-<div class="scroll"><table>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
   <thead><tr><th scope="col">Row</th>{% for column in batch.columns %}<th scope="col">{{ column }}</th>{% endfor %}{% if problems %}<th scope="col">Problems</th>{% endif %}</tr></thead>
   <tbody>{% for row in page %}<tr><th scope="row">{{ row.number }}</th>{% for value in row.cells %}<td>{{ value }}</td>{% endfor %}{% if problems %}<td>{% for column, problem in row.problems %}<strong>{{ column }}:</strong> {{ problem }}.{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>{% endif %}</tr>{% endfor %}</tbody>
 </table></div>

@@ -2,7 +2,7 @@
 {% block title %}Users and roles{% endblock %}
 {% block content %}
 <div class="row spread"><h1>Users and roles</h1><a class="button" href="{% url 'new-user' %}">Add user</a></div>
-<div class="scroll"><table>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
   <thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Roles</th></tr></thead>
   <tbody>
   {% for person in people %}

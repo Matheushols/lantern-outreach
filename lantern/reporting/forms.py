@@ -75,6 +75,9 @@ class FilterForm(forms.Form):
 
     def __init__(self, user: User, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        if self.is_bound and "period" not in self.data:
+            # The page has to show the period that the figures are about.
+            self.data = {**dict(self.data.items()), "period": Period.THIS_QUARTER.value}
         self.scope = Scope.of(user)
         reachable = self.scope.programs | self.scope.own_programs
         programs = Program.objects.filter(pk__in=reachable)
