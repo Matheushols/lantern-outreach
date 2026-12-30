@@ -1,0 +1,65 @@
+[project]
+name = "lantern-outreach"
+version = "0.0.0"
+description = "Street outreach and case management for a nonprofit"
+requires-python = ">=3.13"
+dependencies = [
+    "django==6.1.4",
+    "psycopg[binary]==3.3.11",
+    "gunicorn==27.0.1",
+    "whitenoise==6.12.0", # serves the static files, so no second server is needed
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs==6.1.4",
+    "import-linter==2.18",
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "pytest-django==4.14.0",
+    "pytest-xdist==3.9.0", # runs the tests on several processors
+    "ruff==0.17.8",
+]
+
+[tool.setuptools]
+packages = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["*/migrations/*", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "DJ", "C4", "SIM", "RUF", "PT", "DTZ"]
+ignore = [
+    "RUF012", # Django declares options as mutable class attributes
+    "S308",   # mark_safe is reviewed by hand
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+files = ["lantern"]
+exclude = ["/migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "tests.settings"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+testpaths = ["tests"]
+addopts = "--strict-markers -q"
+filterwarnings = ["ignore:No directory at:UserWarning"]
+
+[tool.importlinter]
+root_package = "lantern"
+
+[[tool.importlinter.contracts]]
+name = "organization depends on no other module"
+type = "forbidden"
+source_modules = ["lantern.organization"]
+forbidden_modules = ["lantern.urls"]
