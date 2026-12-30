@@ -76,6 +76,7 @@ ALLOWED: dict[str, set[str]] = {
     # Migration
     "imports": MANAGER,
     "import": MANAGER,
+    "undo-import": MANAGER,
     "approve-import": MANAGER,
     "sign-import": MANAGER,
     "map-import": MANAGER,

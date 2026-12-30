@@ -100,6 +100,7 @@ urlpatterns = [
     path("imports/<int:pk>/map/", migration.map_import, name="map-import"),
     path("imports/<int:pk>/approve/", migration.approve_import, name="approve-import"),
     path("imports/<int:pk>/sign/", migration.sign_import, name="sign-import"),
+    path("imports/<int:pk>/undo/", migration.undo_import, name="undo-import"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),
     path("records-to-review/", review.rejected_records, name="rejected-records"),

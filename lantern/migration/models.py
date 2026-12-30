@@ -15,6 +15,7 @@ class ImportBatch(models.Model):
         STAGED = "staged", "Waiting for the columns"
         CHECKED = "checked", "Checked"
         LOADED = "loaded", "Loaded"
+        UNDONE = "undone", "Undone"
         SIGNED = "signed", "Signed off"
 
     name = models.CharField(max_length=200)

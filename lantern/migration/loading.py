@@ -5,11 +5,14 @@ from __future__ import annotations
 from datetime import date, datetime, time
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from lantern.clients.models import (
     Client,
+    ClientMerge,
     ClientStatus,
+    Consent,
     EncounterLink,
     LinkOrigin,
 )
@@ -22,7 +25,7 @@ from lantern.migration.models import (
 )
 from lantern.migration.planning import PlannedEncounter, planned
 from lantern.organization.models import AuditEntry, Program, Shift, User
-from lantern.outreach.models import Encounter, ServiceGiven
+from lantern.outreach.models import Encounter, EncounterRevision, ServiceGiven
 
 NOON = time(12)
 type Person = tuple[str, str | None]
@@ -162,6 +165,36 @@ def sign_off(batch: ImportBatch, author: User) -> None:
     batch.status = ImportBatch.Status.SIGNED
     batch.save()
     AuditEntry.record(author, "signed off", batch)
+
+
+@transaction.atomic
+def undo(batch: ImportBatch, author: User) -> None:
+    """Removes what the batch created and nothing else, while nobody has worked on it."""
+    batch = lock(batch)
+    if batch.status != ImportBatch.Status.LOADED:
+        raise NotLoaded("Only a loaded file that was not signed off can be undone.")
+    encounters = Encounter.objects.filter(pk__in=batch.encounters.values("encounter"))
+    links = EncounterLink.objects.filter(encounter__in=encounters)
+    clients = Client.objects.filter(pk__in=batch.clients.values("client"))
+    edited = [
+        EncounterRevision.objects.filter(encounter__in=encounters),
+        links.exclude(origin=LinkOrigin.IMPORTED, undone_at=None),
+        clients.exclude(status=ClientStatus.RESTRICTED),
+        Consent.objects.filter(client__in=clients),
+        ClientMerge.objects.filter(Q(kept__in=clients) | Q(merged__in=clients)),
+    ]
+    if any(work.exists() for work in edited):
+        raise NotLoaded("Someone already worked on these records. Correct them one by one.")
+
+    shifts = set(encounters.values_list("shift", flat=True))
+    links.delete()
+    encounters.delete()
+    # A later file may have added encounters of the same people. Those profiles stay.
+    clients.filter(links=None).delete()
+    Shift.objects.filter(pk__in=shifts, encounters=None).delete()
+    batch.status = ImportBatch.Status.UNDONE
+    batch.save(update_fields=["status"])
+    AuditEntry.record(author, "undid", batch)
 
 
 def lock(batch: ImportBatch) -> ImportBatch:

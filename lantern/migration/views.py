@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from lantern.migration.checking import check, same_words
 from lantern.migration.forms import ApproveForm, ColumnsForm, UploadForm, WordsForm
-from lantern.migration.loading import NotLoaded, load, sign_off
+from lantern.migration.loading import NotLoaded, load, sign_off, undo
 from lantern.migration.models import ImportBatch
 from lantern.migration.planning import preview
 from lantern.migration.reading import Unreadable, stage
@@ -103,6 +103,18 @@ def sign_import(request: StaffRequest, pk: int) -> HttpResponse:
     try:
         sign_off(batch, request.user)
         messages.success(request, "Signed off. The copy of the spreadsheet was deleted.")
+    except NotLoaded as problem:
+        messages.error(request, str(problem))
+    return redirect("import", pk)
+
+
+@only_program_managers
+@require_POST
+def undo_import(request: StaffRequest, pk: int) -> HttpResponse:
+    batch = get_object_or_404(ImportBatch.managed_by(request.user), pk=pk)
+    try:
+        undo(batch, request.user)
+        messages.success(request, "Undone. Everything this file created was removed.")
     except NotLoaded as problem:
         messages.error(request, str(problem))
     return redirect("import", pk)

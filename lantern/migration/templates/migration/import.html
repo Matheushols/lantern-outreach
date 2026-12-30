@@ -38,6 +38,7 @@
 {% if batch.status == "loaded" %}
 <div class="row">
 <form method="post" action="{% url 'sign-import' batch.pk %}">{% csrf_token %}<button>The totals are right: sign off</button></form>
+<form method="post" action="{% url 'undo-import' batch.pk %}">{% csrf_token %}<button class="danger">Undo this import</button></form>
 </div>
 <p class="soft">Signing off deletes the copy of the spreadsheet kept here. After that, the import cannot be undone.</p>
 {% endif %}

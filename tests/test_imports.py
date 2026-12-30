@@ -2,12 +2,13 @@ import pytest
 
 from lantern.clients.duplicates import find_duplicates, merge
 from lantern.clients.models import Client, ClientStatus, EncounterLink, managed_clients
-from lantern.migration.loading import NotLoaded, load, sign_off
+from lantern.clients.profiles import consent_again
+from lantern.migration.loading import NotLoaded, load, sign_off, undo
 from lantern.migration.models import ImportBatch, StagingRow
 from lantern.migration.planning import planned, preview
-from lantern.organization.models import Area, Program, ServiceType, User
+from lantern.organization.models import Area, Program, ServiceType, Shift, User
 from lantern.outreach.models import Encounter
-from tests.conftest import Browser, PersonFactory
+from tests.conftest import Browser, EncounterFactory, PersonFactory
 from tests.test_checking import checked
 
 ROWS = """\
@@ -107,3 +108,40 @@ def test_an_existing_profile_is_suggested_and_never_reused(
     assert find_duplicates() == 1
     merge(imported, walter, manager)
     assert loaded(ROWS, program, manager).clients.count() == 0
+
+
+def test_m02_undoing_removes_only_its_records(
+    signed_in: Browser,
+    program: Program,
+    manager: User,
+    encounter: EncounterFactory,
+    person: PersonFactory,
+) -> None:
+    street, walter = encounter(), person("Walter Finch")
+    first = loaded(ROWS, program, manager)
+    second = loaded("03/03/2025,Old Rail Yard,,,Walter Finch,05/04/1961,\n", program, manager)
+    signed_in(manager).post(f"/imports/{first.pk}/undo/")
+    first.refresh_from_db()
+    assert first.status == ImportBatch.Status.UNDONE
+    left = set(Encounter.objects.values_list("pk", flat=True))
+    assert left == {street.pk, second.encounters.get().encounter_id}
+    assert Client.objects.count() == 2, "the second file still uses the imported profile"
+    assert Client.objects.filter(pk=walter.pk).exists()
+    assert Shift.objects.count() == 2
+
+    assert loaded(ROWS, program, manager).encounters.count() == 4, "it can be loaded again"
+
+
+def test_an_import_with_work_on_it_is_not_undone(program: Program, manager: User) -> None:
+    batch = loaded(ROWS, program, manager)
+    consent_again(Client.objects.get(), ["profile"], "signed", manager)
+    with pytest.raises(NotLoaded, match="already worked"):
+        undo(batch, manager)
+    assert Encounter.objects.count() == 4
+
+
+def test_a_signed_import_is_not_undone(program: Program, manager: User) -> None:
+    batch = loaded(ROWS, program, manager)
+    sign_off(batch, manager)
+    with pytest.raises(NotLoaded):
+        undo(batch, manager)
