@@ -16,7 +16,7 @@ The organisation records its work in forms and spreadsheets, and one program use
 | CiviCRM | $0 | Free software, a community | Needs a partner to install and maintain |
 | Build | $0 | Fits offline and anonymous work exactly | Depends on whoever wrote it |
 
-The figures are public list prices seen in December 2026, with sources in the [specification](../../README.md#24-references). They leave out setup, training, support and hosting, which usually cost more than the licence.
+The figures are public list prices seen in December 2026, with sources in the [specification](../specification.md#24-references). They leave out setup, training, support and hosting, which usually cost more than the licence.
 
 ## Decision
 

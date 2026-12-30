@@ -2,7 +2,7 @@
 
 For whoever looks after Lantern in the office. The commands run in the folder of the project, in a terminal (on Windows, Git Bash).
 
-> Before any data about real people: a privacy lawyer and a security professional have to review the installation. See section 12 of the [specification](../README.md#12-security-and-privacy).
+> Before any data about real people: a privacy lawyer and a security professional have to review the installation. See section 12 of the [specification](specification.md#12-security-and-privacy).
 
 ## Tasks of every week
 
@@ -68,7 +68,7 @@ Every night, for example with `cron`:
 
 ## Installing for real use
 
-1. Follow the [quick start](../README.md#1-quick-start), **without `load_demo`**, and with new keys in `.env`.
+1. Follow the [quick start](../README.md#quick-start), **without `load_demo`**, and with new keys in `.env`.
 2. Create the first administrator, who creates everyone else:
 
    ```bash
