@@ -7,6 +7,8 @@ type Given = Omit<Encounter, "id" | "shift" | "recordedBy" | "recordedAt">;
 /** The single screen of the app. Only the area is required (R01). */
 export class EncounterForm {
   readonly #form = part<HTMLFormElement>("encounter");
+  /** The area that came from the position, while the worker has not chosen another one. */
+  #suggested: number | null = null;
   readonly #quantities = new Map<number, number>();
 
   constructor(onSave: (given: Given) => Promise<void>) {
@@ -15,7 +17,14 @@ export class EncounterForm {
       const given = this.#read();
       if (given) void onSave(given);
     });
-    this.#form.addEventListener("change", () => this.#showHint());
+    this.#form.addEventListener("change", (event) => {
+      this.#showHint();
+      if ((event.target as HTMLInputElement).name === "area") {
+        this.#suggested = null;
+        part("area-suggested").hidden = true;
+        part("area-missing").hidden = true;
+      }
+    });
   }
 
   /** Draws the lists again, for example after they changed in the office. Keeps the chosen area. */
@@ -30,6 +39,15 @@ export class EncounterForm {
       ...data.partners.map((partner) => new Option(partner.name, String(partner.id))),
     );
     this.#form.hidden = false;
+  }
+
+  /** Marks the area where the phone seems to be. Never replaces a choice made by hand. */
+  suggestArea(id: number | null): void {
+    const chosen = this.#value("area");
+    if (id === null || (chosen && Number(chosen) !== this.#suggested)) return;
+    this.#suggested = id;
+    this.chooseArea(id);
+    part("area-suggested").hidden = false;
   }
 
   chooseArea(id: number): void {

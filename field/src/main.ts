@@ -1,3 +1,4 @@
+import { suggestArea } from "./areas/suggest-area.ts";
 import type { Encounter } from "./encounter.ts";
 import { type FieldData, loadFieldData } from "./field-data.ts";
 import { EncounterForm } from "./form/form.ts";
@@ -18,6 +19,7 @@ const form = new EncounterForm(async (given) => {
   });
   part("status").textContent = `Saved. ${waiting.length} waiting.`;
   form.clear();
+  void lookAround();
 });
 
 function show(data: FieldData): void {
@@ -26,7 +28,13 @@ function show(data: FieldData): void {
   part("shift").replaceChildren(
     ...data.shifts.map((shift) => new Option(shift.name, String(shift.id))),
   );
-  if (data.shifts.length > 0) form.show(data);
+  if (data.shifts.length === 0) return;
+  form.show(data);
+  void lookAround();
+}
+
+async function lookAround(): Promise<void> {
+  if (current) form.suggestArea(await suggestArea(current.areas));
 }
 
 async function start(): Promise<void> {

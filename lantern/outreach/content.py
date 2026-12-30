@@ -14,6 +14,19 @@ from django.db import transaction
 from lantern.organization.models import Area, Partner, ServiceType, Shift
 from lantern.outreach.models import Encounter, ServiceGiven
 
+FIELDS = {
+    "id",
+    "shift",
+    "area",
+    "recordedBy",
+    "recordedAt",
+    "services",
+    "note",
+    "clientHint",
+    "followUp",
+    "referral",
+}
+
 
 class InvalidContent(Exception):
     """The content cannot be accepted. The message is safe to show: it has no personal data."""
@@ -35,7 +48,8 @@ class EncounterData:
     @classmethod
     def read(cls, content: object) -> EncounterData:
         """Checks the shape of the content. References are checked by `check_references`."""
-        if not isinstance(content, dict):
+        # Anything unexpected is refused, so that a position could not arrive by accident (R06).
+        if not isinstance(content, dict) or not content.keys() <= FIELDS:
             raise InvalidContent("Incomplete or malformed content")
         try:
             services = {
