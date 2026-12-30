@@ -19,6 +19,7 @@ COPY --from=packages /packages /usr/local
 COPY manage.py ./
 COPY lantern ./lantern
 COPY --from=field /build/lantern/outreach/static/field ./lantern/outreach/static/field
+COPY --from=field /build/lantern/organization/static/vendor ./lantern/organization/static/vendor
 RUN DJANGO_SECRET_KEY=build NOTES_KEY=build SEALING_KEY_FILE=build DATABASE_URL=postgres://build/build python manage.py collectstatic --noinput
 USER lantern
 EXPOSE 8000

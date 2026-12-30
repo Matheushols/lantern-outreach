@@ -1,0 +1,6 @@
+{% extends "organization/base.html" %}
+{% block title %}Client {{ client.pk }}{% endblock %}
+{% block content %}
+<h1>{{ client }}</h1>
+<dl class="card"><dt>Basic needs</dt><dd>{{ client.basic_needs|default:"Nothing recorded" }}</dd></dl>
+{% endblock %}

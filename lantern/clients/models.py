@@ -6,12 +6,29 @@ from django.db import models
 from django.utils import timezone
 
 from lantern.clients.names import normalise
-from lantern.organization.models import Program, User
+from lantern.organization.models import Program, Role, User
 
 
 class ClientStatus(models.TextChoices):
     ACTIVE = "active", "Active"
     WITHDRAWN = "withdrawn", "Consent withdrawn"
+
+
+class ClientQuerySet(models.QuerySet["Client"]):
+    def visible_to(self, user: User) -> ClientQuerySet:
+        """The only door to the clients: those of the programs the user belongs to (R11).
+
+        A test fails if a page reads clients in any other way.
+        """
+        reachable = Client.objects.filter(programs__in=user.programs())
+        return self.filter(status=ClientStatus.ACTIVE, pk__in=reachable.values("pk"))
+
+
+def managed_clients(user: User) -> ClientQuerySet:
+    """Clients of the programs where the user is a case manager or a program manager."""
+    managed = user.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
+    reachable = Client.objects.filter(programs__in=managed)
+    return Client.objects.visible_to(user).filter(pk__in=reachable.values("pk"))
 
 
 class Client(models.Model):
@@ -32,6 +49,8 @@ class Client(models.Model):
     programs = models.ManyToManyField(Program, related_name="clients")
     created_at = models.DateTimeField(default=timezone.now, editable=False)
 
+    objects = ClientQuerySet.as_manager()
+
     class Meta:
         ordering = ["display_name", "pk"]
 
@@ -41,6 +60,9 @@ class Client(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.search_name = normalise(self.display_name)
         super().save(*args, **kwargs)
+
+    def agreed_to(self, scope: ConsentScope) -> bool:
+        return self.consents.filter(scope=scope, withdrawn_at=None).exists()
 
 
 class ConsentScope(models.TextChoices):

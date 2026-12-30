@@ -32,6 +32,15 @@ class ProfileForm(forms.ModelForm[Client]):
         widgets = {"birth_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
 
+class ShareForm(forms.Form):
+    program = forms.ModelChoiceField(Program.objects.none(), empty_label=None)
+
+    def __init__(self, client: Client, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        others = Program.objects.filter(is_active=True).exclude(pk__in=client.programs.all())
+        self.fields["program"].queryset = others  # type: ignore[attr-defined]
+
+
 class NewProfileForm(ProfileForm):
     program = forms.ModelChoiceField(Program.objects.none(), empty_label=None)
 

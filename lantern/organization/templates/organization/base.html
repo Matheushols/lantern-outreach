@@ -6,6 +6,8 @@
   <title>{% block title %}Lantern{% endblock %} · Lantern</title>
   <link rel="icon" href="{% static 'organization/icon.svg' %}">
   <link rel="stylesheet" href="{% static 'organization/lantern.css' %}">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to the content</a>

@@ -1,0 +1,6 @@
+<ul class="plain card">
+  {% for client in found %}
+  <li><a href="{% url 'client' client.pk %}">{{ client }}</a>{% if client.basic_needs %} <span class="soft">{{ client.basic_needs }}</span>{% endif %}</li>
+  {% empty %}<li>Nobody was found in your programs.</li>
+  {% endfor %}
+</ul>

@@ -10,4 +10,5 @@ staticfiles
 tests
 docs
 lantern/outreach/static/field
+lantern/organization/static/vendor
 field/e2e

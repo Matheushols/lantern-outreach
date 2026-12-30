@@ -1,0 +1,6 @@
+{% extends "organization/base.html" %}
+{% block title %}Clients{% endblock %}
+{% block content %}
+<div class="row spread"><h1>Clients</h1>{% if "case_manager" in user.roles or "program_manager" in user.roles %}<a class="button" href="{% url 'new-client' %}">New profile</a>{% endif %}</div>
+<div id="found">{% include "clients/found.html" %}</div>
+{% endblock %}

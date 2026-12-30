@@ -31,4 +31,8 @@ class SessionPolicy:
             allowed = {reverse("change-password"), reverse("sign-out")}
             if request.path not in allowed:
                 return redirect("change-password")
-        return self.get_response(request)
+        response = self.get_response(request)
+        if request.user.is_authenticated and "Cache-Control" not in response.headers:
+            # Computers are shared: the "back" button must not show the pages of someone else.
+            response.headers["Cache-Control"] = "no-store"
+        return response

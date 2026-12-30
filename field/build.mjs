@@ -4,6 +4,9 @@ import { build } from "esbuild";
 
 const output = "../lantern/outreach/static/field";
 
+// The office pages use one library, served from here like everything else.
+await cp("node_modules/htmx.org/dist/htmx.min.js", "../lantern/organization/static/vendor/htmx.min.js");
+
 await rm(output, { recursive: true, force: true });
 await cp("public", output, { recursive: true });
 await build({

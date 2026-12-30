@@ -31,6 +31,14 @@ def create_profile(
     return client
 
 
+@transaction.atomic
+def share(client: Client, program: Program, author: User) -> None:
+    if not client.agreed_to(ConsentScope.SHARING):
+        raise NotAllowed("The person did not agree to show the profile to other programs.")
+    client.programs.add(program)
+    AuditEntry.record(author, f"shared with program {program.pk}", client)
+
+
 def record_consent(client: Client, scopes: Iterable[str], method: str, author: User) -> None:
     Consent.objects.bulk_create(
         Consent(client=client, scope=scope, method=method, recorded_by=author) for scope in scopes

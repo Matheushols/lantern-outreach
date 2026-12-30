@@ -1,0 +1,27 @@
+{% extends "organization/base.html" %}
+{% block title %}Client {{ client.pk }}{% endblock %}
+{% block content %}
+<div class="row spread"><h1>{{ client }}</h1><a class="button quiet" href="{% url 'change-client' client.pk %}">Change</a></div>
+<div class="columns">
+<section class="card">
+  <h2>Profile</h2>
+  <dl>
+    <dt>Birth date</dt><dd>{{ client.birth_date|date:"j F Y"|default:"Not known" }}</dd>
+    <dt>Basic needs</dt><dd>{{ client.basic_needs|default:"Nothing recorded" }}</dd>
+    <dt>Programs</dt><dd>{{ client.programs.all|join:", " }}</dd>
+  </dl>
+</section>
+<section class="card">
+  <h2>Consent</h2>
+  <ul class="plain">
+    {% for consent in consents %}
+    <li>{{ consent }}{% if consent.withdrawn_at %} <span class="tag">withdrawn {{ consent.withdrawn_at|date:"j M Y" }}</span>{% endif %}<br>
+    <span class="soft">{{ consent.get_method_display }}, {{ consent.given_at|date:"j M Y" }}, recorded by {{ consent.recorded_by }}</span></li>
+    {% endfor %}
+  </ul>
+  {% if share_form.program.field.queryset.exists %}
+  <form method="post" action="{% url 'share-client' client.pk %}" class="row">{% csrf_token %}{{ share_form }}<button class="quiet">Share with program</button></form>
+  {% endif %}
+</section>
+</div>
+{% endblock %}
