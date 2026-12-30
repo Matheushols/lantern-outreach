@@ -25,6 +25,7 @@ class PlannedEncounter:
     """
 
     id: UUID
+    row: int
     content: dict[str, Any]
 
     @property
@@ -36,9 +37,9 @@ class PlannedEncounter:
 def planned(batch: ImportBatch) -> Iterator[PlannedEncounter]:
     seen: Counter[str] = Counter()
     rows = batch.rows.filter(problems=[]).order_by("number")
-    for content in (row.content or {} for row in rows):
+    for number, content in ((row.number, row.content or {}) for row in rows):
         key = json.dumps([batch.program_id, content], sort_keys=True)
-        yield PlannedEncounter(uuid5(NAMESPACE, f"{key}#{seen[key]}"), content)
+        yield PlannedEncounter(uuid5(NAMESPACE, f"{key}#{seen[key]}"), number, content)
         seen[key] += 1
 
 

@@ -6,7 +6,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from lantern.clients.duplicates import find_duplicates, merge, undo_merge
-from lantern.clients.models import ClientMerge, DuplicatePair, managed_clients
+from lantern.clients.models import (
+    Client,
+    ClientMerge,
+    ClientStatus,
+    DuplicatePair,
+    comparable_clients,
+)
 from lantern.clients.profiles import NotAllowed
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role, User
@@ -17,7 +23,7 @@ only_program_managers = allow(Role.PROGRAM_MANAGER)
 
 def pairs_for(user: User) -> QuerySet[DuplicatePair]:
     """Pairs waiting for a decision, when the user may see both people."""
-    people = managed_clients(user).values("pk")
+    people = comparable_clients(user).values("pk")
     waiting = DuplicatePair.objects.filter(decision=Decision.WAITING)
     return waiting.filter(first__in=people, second__in=people).select_related("first", "second")
 
@@ -54,7 +60,7 @@ def compare(request: StaffRequest, pk: int) -> HttpResponse:
             messages.error(request, str(problem))
             return redirect("compare", pk)
         messages.success(request, "Merged. It can be undone from the profile.")
-        return redirect("client", kept.pk)
+        return _profile(kept)
     for client in (pair.first, pair.second):
         AuditEntry.record(request.user, "opened", client)
     return render(request, "clients/compare.html", {"pair": pair})
@@ -63,8 +69,13 @@ def compare(request: StaffRequest, pk: int) -> HttpResponse:
 @only_program_managers
 @require_POST
 def separate(request: StaffRequest, pk: int, merge_pk: int) -> HttpResponse:
-    client = get_object_or_404(managed_clients(request.user), pk=pk)
+    client = get_object_or_404(comparable_clients(request.user), pk=pk)
     merges = ClientMerge.objects.filter(merged__in=client.family(), undone_at=None)
     undo_merge(get_object_or_404(merges, pk=merge_pk), request.user)
     messages.success(request, "The profiles are separate again.")
-    return redirect("client", pk)
+    return _profile(client)
+
+
+def _profile(client: Client) -> HttpResponse:
+    active = client.status == ClientStatus.ACTIVE
+    return redirect("client" if active else "client-without-consent", client.pk)

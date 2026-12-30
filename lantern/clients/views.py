@@ -60,9 +60,7 @@ def client_details(request: StaffRequest, pk: int) -> HttpResponse:
         "client": client,
         "consents": client.consents.select_related("recorded_by"),
         "share_form": ShareForm(client),
-        "merges": ClientMerge.objects.filter(
-            merged__in=client.family(), undone_at=None
-        ).select_related("merged"),
+        "merges": active_merges(client),
         "links": links_seen_by(request.user, client),
     }
     return render(request, "clients/client.html", context)
@@ -107,6 +105,11 @@ def new_client(request: StaffRequest) -> HttpResponse:
         messages.success(request, f"{client} has a profile now.")
         return redirect("client", client.pk)
     return render(request, "clients/new_client.html", {"consent": consent, "profile": profile})
+
+
+def active_merges(client: Client) -> QuerySet[ClientMerge]:
+    merges = ClientMerge.objects.filter(merged__in=client.family(), undone_at=None)
+    return merges.select_related("merged")
 
 
 def links_seen_by(user: User, client: Client) -> QuerySet[EncounterLink]:
@@ -216,5 +219,10 @@ def client_without_consent(request: StaffRequest, pk: int) -> HttpResponse:
         messages.success(request, "The profile is in use again.")
         return redirect("client", pk)
     AuditEntry.record(request.user, "opened", client)
-    context = {"client": client, "consent": consent, "erasure": erasure}
+    context = {
+        "client": client,
+        "consent": consent,
+        "erasure": erasure,
+        "merges": active_merges(client),
+    }
     return render(request, "clients/client_without_consent.html", context)

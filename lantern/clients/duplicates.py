@@ -29,7 +29,9 @@ ON CONFLICT (first_id, second_id) DO NOTHING
 def find_duplicates() -> int:
     """Adds new pairs to the list. A pair that was already decided does not come back."""
     with connection.cursor() as cursor:
-        cursor.execute(FIND, {"statuses": [ClientStatus.ACTIVE.value]})
+        cursor.execute(
+            FIND, {"statuses": [ClientStatus.ACTIVE.value, ClientStatus.RESTRICTED.value]}
+        )
         added: int = cursor.rowcount
     return added
 

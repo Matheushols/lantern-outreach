@@ -15,9 +15,12 @@ from lantern.outreach.models import Encounter
 
 class ClientStatus(models.TextChoices):
     ACTIVE = "active", "Active"
+    RESTRICTED = "restricted", "Imported without consent"
     WITHDRAWN = "withdrawn", "Consent withdrawn"
     MERGED = "merged", "Merged into another profile"
 
+
+WITHOUT_CONSENT = [ClientStatus.WITHDRAWN, ClientStatus.RESTRICTED]
 
 # Low on purpose: a wrong suggestion costs a glance, a missing one costs a second profile.
 LEAST_SIMILARITY = 0.3
@@ -40,7 +43,7 @@ class ClientQuerySet(models.QuerySet["Client"]):
     def without_consent(self, user: User) -> ClientQuerySet:
         """Profiles out of daily use. Only program managers reach them, to act on the consent."""
         reachable = Client.objects.in_programs(user.programs(Role.PROGRAM_MANAGER))
-        return self.filter(status=ClientStatus.WITHDRAWN, pk__in=reachable.values("pk"))
+        return self.filter(status__in=WITHOUT_CONSENT, pk__in=reachable.values("pk"))
 
     def named(self, name: str) -> ClientQuerySet:
         """People with a similar name, the most similar first. "Jon Smyth" finds "John Smith"."""
@@ -63,6 +66,13 @@ def managed_clients(user: User) -> ClientQuerySet:
     managed = user.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
     reachable = Client.objects.in_programs(managed)
     return Client.objects.visible_to(user).filter(pk__in=reachable.values("pk"))
+
+
+def comparable_clients(user: User) -> ClientQuerySet:
+    """Who a program manager may compare: also the old profiles that were imported."""
+    reachable = Client.objects.in_programs(user.programs(Role.PROGRAM_MANAGER))
+    statuses = [ClientStatus.ACTIVE, ClientStatus.RESTRICTED]
+    return Client.objects.filter(status__in=statuses, pk__in=reachable.values("pk"))
 
 
 class Client(models.Model):

@@ -7,4 +7,5 @@
 <form method="post" class="card">{% csrf_token %}<h2>The person agrees now</h2>{{ consent }}<button>Record consent</button></form>
 <form method="post" class="card">{% csrf_token %}<h2>Erase the profile</h2><p>The encounters stay in the totals, and nobody can tell any more who they were with.</p>{{ erasure }}<button class="danger">Erase for good</button></form>
 </div>
+{% include "clients/merges.html" %}
 {% endblock %}

@@ -27,6 +27,20 @@
   <tbody>{% for month, encounters, units in preview.months %}<tr><td>{{ month }}</td><td class="number">{{ encounters }}</td><td class="number">{{ units }}</td></tr>{% endfor %}</tbody>
 </table></div>
 </div>
+<h2>4. Approval</h2>
+<p>People named in the file receive a restricted profile, because the old spreadsheets have no consent. Only program managers see these profiles.</p>
+<form method="post" action="{% url 'approve-import' batch.pk %}">{% csrf_token %}{{ approve_form }}<button>Approve and load</button></form>
+</section>
+{% endif %}
+{% if batch.status == "loaded" or batch.status == "signed" %}
+<section class="card">
+<p>{{ batch.encounters.count }} encounters and {{ batch.clients.count }} profiles were created on {{ batch.loaded_at|date:"j F Y, H:i" }}, approved by {{ batch.approved_by }}.</p>
+{% if batch.status == "loaded" %}
+<div class="row">
+<form method="post" action="{% url 'sign-import' batch.pk %}">{% csrf_token %}<button>The totals are right: sign off</button></form>
+</div>
+<p class="soft">Signing off deletes the copy of the spreadsheet kept here. After that, the import cannot be undone.</p>
+{% endif %}
 </section>
 {% endif %}
 {% if page.object_list %}

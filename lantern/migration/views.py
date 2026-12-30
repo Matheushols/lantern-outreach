@@ -5,7 +5,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from lantern.migration.checking import check, same_words
-from lantern.migration.forms import ColumnsForm, UploadForm, WordsForm
+from lantern.migration.forms import ApproveForm, ColumnsForm, UploadForm, WordsForm
+from lantern.migration.loading import NotLoaded, load, sign_off
 from lantern.migration.models import ImportBatch
 from lantern.migration.planning import preview
 from lantern.migration.reading import Unreadable, stage
@@ -46,6 +47,7 @@ def import_details(request: StaffRequest, pk: int) -> HttpResponse:
         "problems": batch.rows.exclude(problems=[]).count(),
         "columns_form": ColumnsForm(batch) if changeable else None,
         "preview": preview(batch) if batch.status == ImportBatch.Status.CHECKED else None,
+        "approve_form": ApproveForm(),
         "words_form": WordsForm(batch) if changeable and batch.mapping else None,
     }
     return render(request, "migration/import.html", context)
@@ -74,4 +76,33 @@ def map_import(request: StaffRequest, pk: int) -> HttpResponse:
         return redirect("import", pk)
     batch.save(update_fields=["mapping"])
     check(batch)
+    return redirect("import", pk)
+
+
+@only_program_managers
+@require_POST
+def approve_import(request: StaffRequest, pk: int) -> HttpResponse:
+    batch = get_object_or_404(ImportBatch.managed_by(request.user), pk=pk)
+    form = ApproveForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Write how many rows the spreadsheet has.")
+        return redirect("import", pk)
+    data = form.cleaned_data
+    try:
+        load(batch, data["rows"], request.user, leave_out_problems=data["leave_out"])
+        messages.success(request, "Loaded. Compare the reports before you sign off.")
+    except NotLoaded as problem:
+        messages.error(request, str(problem))
+    return redirect("import", pk)
+
+
+@only_program_managers
+@require_POST
+def sign_import(request: StaffRequest, pk: int) -> HttpResponse:
+    batch = get_object_or_404(ImportBatch.managed_by(request.user), pk=pk)
+    try:
+        sign_off(batch, request.user)
+        messages.success(request, "Signed off. The copy of the spreadsheet was deleted.")
+    except NotLoaded as problem:
+        messages.error(request, str(problem))
     return redirect("import", pk)

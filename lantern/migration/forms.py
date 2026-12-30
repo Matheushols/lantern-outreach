@@ -24,6 +24,17 @@ class UploadForm(forms.Form):
         return file
 
 
+class ApproveForm(forms.Form):
+    rows = forms.IntegerField(
+        label="How many rows does the spreadsheet have?",
+        help_text="Count them there, without the row of titles. The two numbers have to agree.",
+        min_value=1,
+    )
+    leave_out = forms.BooleanField(
+        label="I read the list of problems, and those rows can stay out", required=False
+    )
+
+
 class ColumnsForm(forms.Form):
     """Which column has each field."""
 

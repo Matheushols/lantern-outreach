@@ -1,0 +1,9 @@
+{% if merges %}
+<h2>Merged profiles</h2>
+<ul class="plain card">
+  {% for merge in merges %}
+  <li class="row spread"><span>{{ merge.merged }} <span class="soft">number {{ merge.merged_id }}, since {{ merge.merged_at|date:"j M Y" }}</span></span>
+  {% if "program_manager" in user.roles %}<form method="post" action="{% url 'undo-merge' client.pk merge.pk %}">{% csrf_token %}<button class="quiet">Separate</button></form>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
