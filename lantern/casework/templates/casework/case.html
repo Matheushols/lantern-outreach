@@ -13,4 +13,11 @@
   <form method="post" action="{% url 'assign-case' case.pk %}" class="row">{% csrf_token %}{{ assign_form }}<button class="quiet">Assign</button></form>
   {% endif %}
 </section>
+<section>
+  <h2>Notes</h2>
+  <form method="post" action="{% url 'write-note' case.pk %}" class="card">{% csrf_token %}{{ note_form }}<button>Save note</button></form>
+  {% for note in notes %}
+  <article class="card"><p class="soft">{{ note.author }}, {{ note.created_at|date:"j M Y, H:i" }}</p><p>{{ note.body|linebreaksbr }}</p></article>
+  {% endfor %}
+</section>
 {% endblock %}

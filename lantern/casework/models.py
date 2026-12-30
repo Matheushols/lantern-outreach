@@ -56,3 +56,18 @@ class Case(models.Model):
     def person(self) -> Client:
         """The profile in use, when the original one was merged."""
         return self.client.merged_into or self.client
+
+
+class CaseNote(models.Model):
+    """Written once. A mistake is explained in another note."""
+
+    case = models.ForeignKey(Case, models.CASCADE, related_name="notes")
+    author = models.ForeignKey(User, models.PROTECT, related_name="+")
+    body = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self) -> str:
+        return f"Note {self.pk}"

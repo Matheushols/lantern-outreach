@@ -3,7 +3,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from lantern.casework.forms import AssignForm
+from lantern.casework.forms import AssignForm, NoteForm
 from lantern.casework.life_cycle import NotPossible, assign, open_case
 from lantern.casework.models import Case, CaseStatus
 from lantern.clients.models import managed_clients
@@ -50,7 +50,12 @@ def cases_of_client(request: StaffRequest, pk: int) -> HttpResponse:
 def case_details(request: StaffRequest, pk: int) -> HttpResponse:
     case = get_object_or_404(Case.objects.visible_to(request.user), pk=pk)
     AuditEntry.record(request.user, "opened", case)
-    context = {"case": case, "assign_form": AssignForm(case)}
+    context = {
+        "case": case,
+        "assign_form": AssignForm(case),
+        "note_form": NoteForm(),
+        "notes": case.notes.select_related("author"),
+    }
     return render(request, "casework/case.html", context)
 
 
@@ -65,4 +70,17 @@ def assign_case(request: StaffRequest, pk: int) -> HttpResponse:
             messages.success(request, "Assigned.")
         except NotPossible as problem:
             messages.error(request, str(problem))
+    return redirect("case", pk)
+
+
+@only_managers
+@require_POST
+def write_note(request: StaffRequest, pk: int) -> HttpResponse:
+    case = get_object_or_404(Case.objects.visible_to(request.user), pk=pk)
+    form = NoteForm(request.POST)
+    if form.is_valid():
+        note = form.save(commit=False)
+        note.case, note.author = case, request.user
+        note.save()
+        AuditEntry.record(request.user, "wrote", note)
     return redirect("case", pk)
