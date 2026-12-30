@@ -3,6 +3,7 @@ from django.urls import path
 from lantern.casework import views as casework
 from lantern.clients import comparing
 from lantern.clients import views as clients
+from lantern.migration import views as migration
 from lantern.organization import administration, audit, shifts
 from lantern.organization import views as organization
 from lantern.outreach import field, phones, review, sync
@@ -94,6 +95,8 @@ urlpatterns = [
     path("targets/new/", reporting.target_details, name="new-target"),
     path("targets/<int:pk>/", reporting.target_details, name="target"),
     path("measures/new/", reporting.new_measure, name="new-measure"),
+    path("imports/", migration.imports, name="imports"),
+    path("imports/<int:pk>/", migration.import_details, name="import"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),
     path("records-to-review/", review.rejected_records, name="rejected-records"),

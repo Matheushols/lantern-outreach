@@ -1,0 +1,13 @@
+{% extends "organization/base.html" %}
+{% block title %}Imports{% endblock %}
+{% block content %}
+<h1>Imports from old spreadsheets</h1>
+<div class="columns">
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}<h2>New file</h2>{{ form }}<button>Upload</button><p class="soft">Nothing is saved as an encounter until you approve it.</p></form>
+<section class="card"><h2>Files</h2>
+<ul class="plain">
+  {% for batch in batches %}<li><a href="{% url 'import' batch.pk %}">{{ batch }}</a> <span class="tag">{{ batch.get_status_display }}</span><br><span class="soft">{{ batch.program }}, {{ batch.created_at|date:"j M Y" }}, by {{ batch.created_by }}</span></li>
+  {% empty %}<li>None yet.</li>{% endfor %}
+</ul></section>
+</div>
+{% endblock %}

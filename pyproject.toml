@@ -76,23 +76,36 @@ forbidden_modules = [
     "lantern.clients",
     "lantern.casework",
     "lantern.reporting",
+    "lantern.migration",
 ]
 
 [[tool.importlinter.contracts]]
 name = "outreach depends only on organization"
 type = "forbidden"
 source_modules = ["lantern.outreach"]
-forbidden_modules = ["lantern.clients", "lantern.casework", "lantern.reporting"]
+forbidden_modules = ["lantern.clients", "lantern.casework", "lantern.reporting", "lantern.migration"]
 
 [[tool.importlinter.contracts]]
 name = "clients does not know what is built on it"
 type = "forbidden"
 source_modules = ["lantern.clients"]
-forbidden_modules = ["lantern.casework", "lantern.reporting"]
+forbidden_modules = ["lantern.casework", "lantern.reporting", "lantern.migration"]
 
 [[tool.importlinter.contracts]]
 name = "casework reaches encounters only through clients"
 type = "forbidden"
 source_modules = ["lantern.casework"]
-forbidden_modules = ["lantern.outreach", "lantern.reporting"]
+forbidden_modules = ["lantern.outreach", "lantern.reporting", "lantern.migration"]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "reporting does not know about imports"
+type = "forbidden"
+source_modules = ["lantern.reporting"]
+forbidden_modules = ["lantern.migration"]
+
+[[tool.importlinter.contracts]]
+name = "migration knows nothing about cases and reports"
+type = "forbidden"
+source_modules = ["lantern.migration"]
+forbidden_modules = ["lantern.casework", "lantern.reporting"]

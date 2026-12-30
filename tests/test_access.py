@@ -73,6 +73,9 @@ ALLOWED: dict[str, set[str]] = {
     "refer": MANAGERS,
     "update-referral": MANAGERS,
     "change-state": MANAGERS,
+    # Migration
+    "imports": MANAGER,
+    "import": MANAGER,
     # Reports
     "dashboard": REPORTS,
     "reports": REPORTS,

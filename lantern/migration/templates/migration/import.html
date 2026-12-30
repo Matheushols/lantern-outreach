@@ -1,0 +1,14 @@
+{% extends "organization/base.html" %}
+{% block title %}Import {{ batch.pk }}{% endblock %}
+{% block content %}
+<h1>{{ batch }}</h1>
+<p><span class="tag">{{ batch.get_status_display }}</span> {{ batch.program }}</p>
+{% if page.object_list %}
+<h2>Rows as they came</h2>
+<div class="scroll"><table>
+  <thead><tr><th scope="col">Row</th>{% for column in batch.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in page %}<tr><th scope="row">{{ row.number }}</th>{% for value in row.cells %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% include "organization/pages.html" %}
+{% endif %}
+{% endblock %}

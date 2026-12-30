@@ -8,6 +8,7 @@
 {% endif %}
 {% if "program_manager" in user.roles %}
 <a href="{% url 'rejected-records' %}">Records to review</a>
+<a href="{% url 'imports' %}">Imports</a>
 <a href="{% url 'phones' %}">Phones</a>
 <a href="{% url 'access-log' %}">Access log</a>
 {% endif %}

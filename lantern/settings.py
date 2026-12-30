@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "lantern.clients",
     "lantern.casework",
     "lantern.reporting",
+    "lantern.migration",
 ]
 
 MIDDLEWARE = [
