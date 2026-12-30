@@ -1,0 +1,10 @@
+{% extends "organization/base.html" %}
+{% block title %}Possible duplicates{% endblock %}
+{% block content %}
+<div class="row spread"><h1>Possible duplicates</h1><form method="post" action="{% url 'look-for-duplicates' %}">{% csrf_token %}<button class="quiet">Look again</button></form></div>
+<p>Similar names may belong to different people. Joining them by mistake shows the history of one to the other, so take your time.</p>
+<ul class="plain card">
+  {% for pair in pairs %}<li><a href="{% url 'compare' pair.pk %}">{{ pair.first }} and {{ pair.second }}</a></li>
+  {% empty %}<li>Nothing to compare.</li>{% endfor %}
+</ul>
+{% endblock %}

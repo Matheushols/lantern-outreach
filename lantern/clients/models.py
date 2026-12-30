@@ -155,3 +155,35 @@ class EncounterLink(models.Model):
 
     def __str__(self) -> str:
         return self.get_origin_display()
+
+
+class DuplicatePair(models.Model):
+    """Two profiles that may be the same person. Only a person decides (R10)."""
+
+    class Decision(models.TextChoices):
+        WAITING = "", "Waiting"
+        DIFFERENT = "different", "Different people"
+        SAME = "same", "The same person"
+
+    first = models.ForeignKey(Client, models.CASCADE, related_name="+")
+    second = models.ForeignKey(Client, models.CASCADE, related_name="+")
+    similarity = models.FloatField()
+    decision = models.CharField(max_length=10, choices=Decision, blank=True)
+    decided_by = models.ForeignKey(User, models.PROTECT, null=True, related_name="+")
+    decided_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-similarity", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["first", "second"], name="one_entry_per_pair"),
+            models.CheckConstraint(
+                condition=models.Q(first__lt=models.F("second")), name="pair_in_order"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.first_id} and {self.second_id}"
+
+    def decide(self, decision: str, author: User) -> None:
+        self.decision, self.decided_by, self.decided_at = decision, author, timezone.now()
+        self.save(update_fields=["decision", "decided_by", "decided_at"])

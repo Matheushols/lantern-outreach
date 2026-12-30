@@ -1,5 +1,6 @@
 from django.urls import path
 
+from lantern.clients import comparing
 from lantern.clients import views as clients
 from lantern.organization import administration, audit, shifts
 from lantern.organization import views as organization
@@ -61,6 +62,9 @@ urlpatterns = [
         clients.client_without_consent,
         name="client-without-consent",
     ),
+    path("clients/duplicates/", comparing.duplicates, name="duplicates"),
+    path("clients/duplicates/look/", comparing.look_for_duplicates, name="look-for-duplicates"),
+    path("clients/duplicates/<int:pk>/", comparing.compare, name="compare"),
     path("clients/new/", clients.new_client, name="new-client"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),

@@ -1,0 +1,10 @@
+{% extends "organization/base.html" %}
+{% block title %}Compare two profiles{% endblock %}
+{% block content %}
+<h1>Are they the same person?</h1>
+<div class="columns">
+  {% include "clients/compared.html" with client=pair.first %}
+  {% include "clients/compared.html" with client=pair.second %}
+</div>
+<form method="post" class="card">{% csrf_token %}<button name="decision" value="different" class="quiet">They are different people</button></form>
+{% endblock %}

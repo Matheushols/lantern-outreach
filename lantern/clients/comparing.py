@@ -1,0 +1,46 @@
+from django.contrib import messages
+from django.db.models import QuerySet
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from lantern.clients.duplicates import find_duplicates
+from lantern.clients.models import DuplicatePair, managed_clients
+from lantern.organization.access import StaffRequest, allow
+from lantern.organization.models import AuditEntry, Role, User
+
+Decision = DuplicatePair.Decision
+only_program_managers = allow(Role.PROGRAM_MANAGER)
+
+
+def pairs_for(user: User) -> QuerySet[DuplicatePair]:
+    """Pairs waiting for a decision, when the user may see both people."""
+    people = managed_clients(user).values("pk")
+    waiting = DuplicatePair.objects.filter(decision=Decision.WAITING)
+    return waiting.filter(first__in=people, second__in=people).select_related("first", "second")
+
+
+@only_program_managers
+def duplicates(request: StaffRequest) -> HttpResponse:
+    return render(request, "clients/duplicates.html", {"pairs": pairs_for(request.user)})
+
+
+@only_program_managers
+@require_POST
+def look_for_duplicates(request: StaffRequest) -> HttpResponse:
+    find_duplicates()
+    messages.success(request, "The list is up to date.")
+    return redirect("duplicates")
+
+
+@only_program_managers
+def compare(request: StaffRequest, pk: int) -> HttpResponse:
+    pair = get_object_or_404(pairs_for(request.user), pk=pk)
+    if request.method == "POST" and request.POST.get("decision") == Decision.DIFFERENT:
+        pair.decide(Decision.DIFFERENT, request.user)
+        AuditEntry.record(request.user, "kept apart", pair)
+        messages.success(request, "Noted: they are different people. The pair will not return.")
+        return redirect("duplicates")
+    for client in (pair.first, pair.second):
+        AuditEntry.record(request.user, "opened", client)
+    return render(request, "clients/compare.html", {"pair": pair})

@@ -1,0 +1,11 @@
+<section class="card">
+  <h2>{{ client }}</h2>
+  <dl>
+    <dt>Number</dt><dd>{{ client.pk }}</dd>
+    <dt>Birth date</dt><dd>{{ client.birth_date|date:"j F Y"|default:"Not known" }}</dd>
+    <dt>Basic needs</dt><dd>{{ client.basic_needs|default:"Nothing recorded" }}</dd>
+    <dt>Programs</dt><dd>{{ client.programs.all|join:", " }}</dd>
+    <dt>Since</dt><dd>{{ client.created_at|date:"j M Y" }}</dd>
+    <dt>Encounters</dt><dd>{{ client.links.count }}</dd>
+  </dl>
+</section>
