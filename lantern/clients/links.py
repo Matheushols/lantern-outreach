@@ -31,3 +31,17 @@ def undo_link(made: EncounterLink, author: User) -> None:
     active = EncounterLink.objects.filter(pk=made.pk, undone_at=None)
     if active.update(undone_at=timezone.now(), undone_by=author):
         AuditEntry.record(author, "undid", made)
+
+
+@transaction.atomic
+def settle_hint(encounter: Encounter, client: Client | None, author: User) -> None:
+    """Links the encounter to the person the worker named, or leaves it anonymous.
+
+    Either way the name typed on the phone is erased.
+    """
+    if client:
+        link(encounter, client, LinkOrigin.RECORDED, author)
+    encounter.client_hint = ""
+    encounter.save(update_fields=["client_hint"])
+    if not client:
+        AuditEntry.record(author, "discarded the name in", encounter)

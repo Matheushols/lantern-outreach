@@ -13,7 +13,7 @@ from lantern.clients.forms import (
     ProfileForm,
     ShareForm,
 )
-from lantern.clients.links import link, undo_link
+from lantern.clients.links import link, settle_hint, undo_link
 from lantern.clients.models import Client, EncounterLink, LinkOrigin, managed_clients
 from lantern.clients.profiles import NotAllowed, create_profile, share
 from lantern.organization.access import StaffRequest, allow
@@ -139,3 +139,26 @@ def undo_encounter_link(request: StaffRequest, pk: int, link_pk: int) -> HttpRes
     undo_link(get_object_or_404(links_seen_by(request.user, client), pk=link_pk), request.user)
     messages.success(request, "The link was undone. The encounter is anonymous again.")
     return redirect("client", pk)
+
+
+@only_managers
+def named_encounters(request: StaffRequest) -> HttpResponse:
+    """People that workers named on the phone, waiting for someone to confirm who they are."""
+    managed = request.user.programs(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
+    waiting = Encounter.objects.filter(shift__program__in=managed).exclude(client_hint="")
+    if request.method == "POST":
+        encounter = get_object_or_404(waiting, pk=request.POST.get("encounter"))
+        chosen = request.POST.get("client")
+        client = get_object_or_404(managed_clients(request.user), pk=chosen) if chosen else None
+        try:
+            settle_hint(encounter, client, request.user)
+            messages.success(request, "Confirmed." if client else "The encounter stays anonymous.")
+        except NotAllowed as problem:
+            messages.error(request, str(problem))
+        return redirect("named-encounters")
+
+    page = waiting.select_related("area", "recorded_by", "shift").order_by("-recorded_at")[:20]
+    people = managed_clients(request.user)
+    rows = [(encounter, people.named(encounter.client_hint)[:5]) for encounter in page]
+    context = {"rows": rows, "total": waiting.count()}
+    return render(request, "clients/named_encounters.html", context)

@@ -1,0 +1,21 @@
+{% extends "organization/base.html" %}
+{% block title %}Names from phones{% endblock %}
+{% block content %}
+<h1>Names from phones</h1>
+<p>Workers typed these names while recording. Confirm who each one is, or leave the encounter anonymous. The typed name is erased in both cases.{% if total > rows|length %} Showing {{ rows|length }} of {{ total }}.{% endif %}</p>
+{% for encounter, people in rows %}
+<form method="post" class="card">{% csrf_token %}
+  <input type="hidden" name="encounter" value="{{ encounter.pk }}">
+  <h2>“{{ encounter.client_hint }}”</h2>
+  <p class="soft">{{ encounter.area }}, {{ encounter.recorded_at|date:"j M Y, H:i" }}, recorded by {{ encounter.recorded_by }}</p>
+  <div class="row">
+  {% for client in people %}
+    <button name="client" value="{{ client.pk }}">{{ client }}{% if client.birth_date %}, born {{ client.birth_date|date:"Y" }}{% endif %}</button>
+  {% empty %}<p>No client in your programs has a similar name.</p>
+  {% endfor %}
+    <button name="client" value="" class="quiet">Leave anonymous</button>
+  </div>
+</form>
+{% empty %}<p class="card">Nothing is waiting.</p>
+{% endfor %}
+{% endblock %}

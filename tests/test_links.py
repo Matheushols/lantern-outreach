@@ -85,3 +85,41 @@ def test_c02_undoing_keeps_the_history_and_frees_the_encounter(
     assert made.undone_at == undone_at, "undoing twice changes nothing"
     link(blanket, person("Someone Else"), LinkOrigin.RECOGNISED, case_manager)
     assert EncounterLink.objects.filter(encounter=blanket).count() == 2
+
+
+def test_confirms_a_person_named_on_the_phone(
+    signed_in: Browser, person: PersonFactory, encounter: EncounterFactory, case_manager: User
+) -> None:
+    walter, named = person("Walter Finch"), encounter(clientHint="Walt Finch")
+    browser = signed_in(case_manager)
+    rows = browser.get("/clients/named/").context["rows"]
+    assert [(row[0], list(row[1])) for row in rows] == [(named, [walter])]
+
+    browser.post("/clients/named/", {"encounter": named.pk, "client": walter.pk})
+    named.refresh_from_db()
+    assert named.client_hint == ""
+    assert EncounterLink.objects.get().origin == LinkOrigin.RECORDED
+
+
+def test_a_name_can_be_discarded(
+    signed_in: Browser, encounter: EncounterFactory, case_manager: User
+) -> None:
+    named = encounter(clientHint="Nobody")
+    signed_in(case_manager).post("/clients/named/", {"encounter": named.pk, "client": ""})
+    named.refresh_from_db()
+    assert named.client_hint == ""
+    assert not EncounterLink.objects.exists()
+
+
+def test_a_named_encounter_is_not_offered_as_anonymous(
+    signed_in: Browser,
+    person: PersonFactory,
+    encounter: EncounterFactory,
+    case_manager: User,
+    area: Area,
+    shift: Shift,
+) -> None:
+    encounter(clientHint="Walt")
+    where = {"area": area.pk, "day": shift.service_date.isoformat()}
+    page = signed_in(case_manager).get(f"/clients/{person().pk}/encounters/", where)
+    assert not page.context["found"].exists()
