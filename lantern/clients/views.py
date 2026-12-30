@@ -1,13 +1,24 @@
+from uuid import UUID
+
 from django.contrib import messages
+from django.db.models import QuerySet
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from lantern.clients.forms import ConsentForm, NewProfileForm, ProfileForm, ShareForm
-from lantern.clients.models import Client, managed_clients
+from lantern.clients.forms import (
+    ConsentForm,
+    FindEncountersForm,
+    NewProfileForm,
+    ProfileForm,
+    ShareForm,
+)
+from lantern.clients.links import link
+from lantern.clients.models import Client, EncounterLink, LinkOrigin, managed_clients
 from lantern.clients.profiles import NotAllowed, create_profile, share
 from lantern.organization.access import StaffRequest, allow
-from lantern.organization.models import AuditEntry, Role
+from lantern.organization.models import AuditEntry, Role, User
+from lantern.outreach.models import Encounter
 
 only_program_staff = allow(*Role.values)
 only_managers = allow(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
@@ -34,6 +45,7 @@ def client_details(request: StaffRequest, pk: int) -> HttpResponse:
         "client": client,
         "consents": client.consents.select_related("recorded_by"),
         "share_form": ShareForm(client),
+        "links": links_seen_by(request.user, client),
     }
     return render(request, "clients/client.html", context)
 
@@ -77,3 +89,42 @@ def new_client(request: StaffRequest) -> HttpResponse:
         messages.success(request, f"{client} has a profile now.")
         return redirect("client", client.pk)
     return render(request, "clients/new_client.html", {"consent": consent, "profile": profile})
+
+
+def links_seen_by(user: User, client: Client) -> QuerySet[EncounterLink]:
+    """A profile may be shared between programs. The encounters of each one are not."""
+    visible = Encounter.objects.visible_to(user)
+    links = EncounterLink.objects.filter(client=client, encounter__in=visible)
+    return links.select_related("encounter__area", "encounter__shift__program", "linked_by")
+
+
+@only_managers
+def find_encounters(request: StaffRequest, pk: int) -> HttpResponse:
+    client = get_object_or_404(managed_clients(request.user), pk=pk)
+    form = FindEncountersForm(request.GET or None)
+    found = None
+    if form.is_valid():
+        day = form.cleaned_data["day"]
+        taken = EncounterLink.objects.filter(undone_at=None)
+        found = (
+            Encounter.objects.visible_to(request.user)
+            .between(day, day)
+            .filter(area=form.cleaned_data["area"], client_hint="")
+            .exclude(pk__in=taken.values("encounter"))
+            .prefetch_related("services__type")
+        )
+    context = {"client": client, "form": form, "found": found}
+    return render(request, "clients/find_encounters.html", context)
+
+
+@only_managers
+@require_POST
+def link_encounter(request: StaffRequest, pk: int, encounter: UUID) -> HttpResponse:
+    client = get_object_or_404(managed_clients(request.user), pk=pk)
+    chosen = get_object_or_404(Encounter.objects.visible_to(request.user), pk=encounter)
+    try:
+        link(chosen, client, LinkOrigin.RECOGNISED, request.user)
+        messages.success(request, "Linked.")
+    except NotAllowed as problem:
+        messages.error(request, str(problem))
+    return redirect("client", pk)

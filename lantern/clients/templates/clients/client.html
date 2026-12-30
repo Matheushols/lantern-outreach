@@ -24,4 +24,12 @@
   {% endif %}
 </section>
 </div>
+<div class="row spread"><h2>Encounters</h2><a class="button quiet" href="{% url 'find-encounters' client.pk %}">Find encounters with the person</a></div>
+<ul class="plain card">
+  {% for link in links %}
+  <li><a href="{% url 'encounter' link.encounter_id %}">{{ link.encounter.area }}, {{ link.encounter.shift.service_date|date:"j M Y" }}</a><br>
+  <span class="soft">{{ link }}. Linked by {{ link.linked_by }} on {{ link.linked_at|date:"j M Y" }}</span></li>
+  {% empty %}<li>None yet.</li>
+  {% endfor %}
+</ul>
 {% endblock %}

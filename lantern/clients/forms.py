@@ -3,7 +3,7 @@ from typing import Any
 from django import forms
 
 from lantern.clients.models import Client, Consent, ConsentScope
-from lantern.organization.models import Program, Role, User
+from lantern.organization.models import Area, Program, Role, User
 
 
 class ConsentForm(forms.Form):
@@ -30,6 +30,15 @@ class ProfileForm(forms.ModelForm[Client]):
         fields = ["display_name", "birth_date", "basic_needs"]
         labels = {"display_name": "Name or nickname"}
         widgets = {"birth_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+
+class FindEncountersForm(forms.Form):
+    """The person says where and when. Nothing is suggested, because that would be guessing."""
+
+    area = forms.ModelChoiceField(Area.objects.all())
+    day = forms.DateField(
+        label="Night or day of the shift", widget=forms.DateInput(attrs={"type": "date"})
+    )
 
 
 class ShareForm(forms.Form):

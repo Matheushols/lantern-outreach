@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from lantern.clients.names import normalise
 from lantern.organization.models import Program, Role, User
+from lantern.outreach.models import Encounter
 
 
 class ClientStatus(models.TextChoices):
@@ -115,3 +116,36 @@ class Consent(models.Model):
 
     def __str__(self) -> str:
         return self.get_scope_display()
+
+
+class LinkOrigin(models.TextChoices):
+    RECORDED = "recorded", "Named when it was recorded"
+    RECOGNISED = "recognised", "Recognised later by the person"
+    IMPORTED = "imported", "Imported from an old spreadsheet"
+
+
+class EncounterLink(models.Model):
+    """Says that an encounter was with a client. It can be undone, and is never deleted."""
+
+    encounter = models.ForeignKey(Encounter, models.CASCADE, related_name="links")
+    client = models.ForeignKey(Client, models.CASCADE, related_name="links")
+    origin = models.CharField(max_length=12, choices=LinkOrigin)
+    linked_by = models.ForeignKey(User, models.PROTECT, related_name="+")
+    linked_at = models.DateTimeField(default=timezone.now)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-linked_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["encounter"],
+                condition=models.Q(undone_at=None),
+                name="one_active_link_per_encounter",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(origin__in=LinkOrigin.values), name="known_link_origin"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.get_origin_display()

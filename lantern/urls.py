@@ -42,6 +42,12 @@ urlpatterns = [
     path("clients/<int:pk>/", clients.client_details, name="client"),
     path("clients/<int:pk>/change/", clients.change_client, name="change-client"),
     path("clients/<int:pk>/share/", clients.share_client, name="share-client"),
+    path("clients/<int:pk>/encounters/", clients.find_encounters, name="find-encounters"),
+    path(
+        "clients/<int:pk>/encounters/<uuid:encounter>/",
+        clients.link_encounter,
+        name="link-encounter",
+    ),
     path("clients/new/", clients.new_client, name="new-client"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),

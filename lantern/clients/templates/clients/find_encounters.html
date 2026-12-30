@@ -1,0 +1,18 @@
+{% extends "organization/base.html" %}
+{% block title %}Find encounters{% endblock %}
+{% block content %}
+<h1>Find encounters with {{ client }}</h1>
+<p>Do this together. The person says where and when they met the team, and confirms which encounter was theirs. The system never guesses.</p>
+<form class="card row">{{ form }}<button>Look</button></form>
+{% if found is not None %}
+<h2>Anonymous encounters</h2>
+<ul class="plain card">
+  {% for encounter in found %}
+  <li class="row spread"><span>{{ encounter.recorded_at|date:"H:i" }}, {{ encounter.services.all|join:", "|default:"nothing given" }}</span>
+  <form method="post" action="{% url 'link-encounter' client.pk encounter.pk %}">{% csrf_token %}<button aria-label="It was theirs: {{ encounter.recorded_at|date:'H:i' }}">It was theirs</button></form></li>
+  {% empty %}<li>No anonymous encounter there on that day.</li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p><a href="{% url 'client' client.pk %}">Back to the profile</a></p>
+{% endblock %}
