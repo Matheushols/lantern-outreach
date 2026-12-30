@@ -1,14 +1,18 @@
+from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from lantern.migration.forms import UploadForm
+from lantern.migration.checking import check, same_words
+from lantern.migration.forms import ColumnsForm, UploadForm, WordsForm
 from lantern.migration.models import ImportBatch
 from lantern.migration.reading import Unreadable, stage
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role
 
 only_program_managers = allow(Role.PROGRAM_MANAGER)
+CHANGEABLE = {ImportBatch.Status.STAGED, ImportBatch.Status.CHECKED}
 
 
 @only_program_managers
@@ -31,8 +35,41 @@ def imports(request: StaffRequest) -> HttpResponse:
 def import_details(request: StaffRequest, pk: int) -> HttpResponse:
     batch = get_object_or_404(ImportBatch.managed_by(request.user), pk=pk)
     AuditEntry.record(request.user, "opened", batch)
+    rows = batch.rows.all()
+    if "problems" in request.GET:
+        rows = rows.exclude(problems=[])
+    changeable = batch.status in CHANGEABLE
     context = {
         "batch": batch,
-        "page": Paginator(batch.rows.all(), 50).get_page(request.GET.get("page")),
+        "page": Paginator(rows, 50).get_page(request.GET.get("page")),
+        "problems": batch.rows.exclude(problems=[]).count(),
+        "columns_form": ColumnsForm(batch) if changeable else None,
+        "words_form": WordsForm(batch) if changeable and batch.mapping else None,
     }
     return render(request, "migration/import.html", context)
+
+
+@only_program_managers
+@require_POST
+def map_import(request: StaffRequest, pk: int) -> HttpResponse:
+    """Saves the meaning of the columns or of the words, and checks every row again."""
+    changeable = ImportBatch.managed_by(request.user).filter(status__in=CHANGEABLE)
+    batch = get_object_or_404(changeable, pk=pk)
+    if "date_format" in request.POST:
+        columns = ColumnsForm(batch, request.POST)
+        if not columns.is_valid():
+            messages.error(
+                request, " ".join(map(str, columns.non_field_errors())) or "Choose the columns."
+            )
+            return redirect("import", pk)
+        batch.mapping = columns.mapping()
+        batch.mapping["words"] = same_words(batch)
+    elif batch.mapping:
+        words = WordsForm(batch, request.POST)
+        if words.is_valid():
+            batch.mapping["words"] = words.words()
+    else:
+        return redirect("import", pk)
+    batch.save(update_fields=["mapping"])
+    check(batch)
+    return redirect("import", pk)

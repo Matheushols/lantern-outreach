@@ -11,10 +11,13 @@ class ImportBatch(models.Model):
 
     class Status(models.TextChoices):
         STAGED = "staged", "Waiting for the columns"
+        CHECKED = "checked", "Checked"
 
     name = models.CharField(max_length=200)
     program = models.ForeignKey(Program, models.PROTECT, related_name="+")
     columns = models.JSONField()
+    # Which column has each field, how dates are written, and what each old word means today.
+    mapping = models.JSONField(default=dict)
     status = models.CharField(max_length=10, choices=Status, default=Status.STAGED)
     created_by = models.ForeignKey(User, models.PROTECT, related_name="+")
     created_at = models.DateTimeField(default=timezone.now)
@@ -36,6 +39,8 @@ class StagingRow(models.Model):
     batch = models.ForeignKey(ImportBatch, models.CASCADE, related_name="rows")
     number = models.PositiveIntegerField()  # the same number that the spreadsheet shows
     data = models.JSONField()
+    content = models.JSONField(null=True)  # what was understood, when there is no problem
+    problems = models.JSONField(default=list)  # pairs of column and problem
 
     class Meta:
         ordering = ["number"]

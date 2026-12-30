@@ -97,6 +97,7 @@ urlpatterns = [
     path("measures/new/", reporting.new_measure, name="new-measure"),
     path("imports/", migration.imports, name="imports"),
     path("imports/<int:pk>/", migration.import_details, name="import"),
+    path("imports/<int:pk>/map/", migration.map_import, name="map-import"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),
     path("records-to-review/", review.rejected_records, name="rejected-records"),
