@@ -27,9 +27,11 @@ services:
       DATABASE_URL: postgres://lantern:${POSTGRES_PASSWORD}@postgres:5432/lantern
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
       NOTES_KEY: ${NOTES_KEY}
+      SEALING_KEY_FILE: /run/secrets/sealing_key
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost}
       DJANGO_HTTPS: ${DJANGO_HTTPS:-0}
       TIME_ZONE: ${TIME_ZONE:-America/Chicago}
+    secrets: [sealing_key]
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"
@@ -41,6 +43,7 @@ services:
     build: .
     image: lantern-web
     environment: *app-env
+    secrets: [sealing_key]
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -54,6 +57,10 @@ services:
     deploy:
       resources:
         limits: { memory: 256m }
+
+secrets:
+  sealing_key:
+    file: ./secrets/sealing-key.pem
 
 volumes:
   postgres-data:

@@ -19,7 +19,7 @@ COPY --from=packages /packages /usr/local
 COPY manage.py ./
 COPY lantern ./lantern
 COPY --from=field /build/lantern/outreach/static/field ./lantern/outreach/static/field
-RUN DJANGO_SECRET_KEY=build NOTES_KEY=build DATABASE_URL=postgres://build/build python manage.py collectstatic --noinput
+RUN DJANGO_SECRET_KEY=build NOTES_KEY=build SEALING_KEY_FILE=build DATABASE_URL=postgres://build/build python manage.py collectstatic --noinput
 USER lantern
 EXPOSE 8000
 # Temporary files of the workers go to memory, so a slow disk does not block them.

@@ -16,6 +16,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 
 from lantern.organization.models import Area, Partner, ServiceType, Shift, User
+from lantern.outreach.sealing import public_key
 
 
 @login_not_required
@@ -79,6 +80,7 @@ def field_data(request: HttpRequest) -> HttpResponse:
             "areas": list(Area.objects.filter(is_active=True).values("id", "name", "boundary")),
             "services": list(ServiceType.objects.filter(is_active=True).values("id", "name")),
             "partners": list(Partner.objects.filter(is_active=True).values("id", "name")),
+            "sealingKey": public_key(),
         },
         headers={"Cache-Control": "no-store"},
     )

@@ -1,22 +1,23 @@
 import { suggestArea } from "./areas/suggest-area.ts";
-import type { Encounter } from "./encounter.ts";
 import { type FieldData, loadFieldData, savedFieldData } from "./field-data.ts";
 import { EncounterForm } from "./form/form.ts";
 import { part } from "./page.ts";
+import { importServerKey, type SealedEncounter, seal } from "./sealing/seal.ts";
 
 let current: FieldData | null = null;
-const waiting: Encounter[] = [];
+const waiting: SealedEncounter[] = [];
 
 const form = new EncounterForm(async (given) => {
   const shift = Number(part<HTMLSelectElement>("shift").value);
   if (!current || !shift) return;
-  waiting.push({
+  const encounter = {
     id: crypto.randomUUID(),
     shift,
     recordedBy: current.user.id,
     recordedAt: new Date().toISOString(),
     ...given,
-  });
+  };
+  waiting.push(await seal(encounter, await importServerKey(current.sealingKey)));
   part("status").textContent = `Saved. ${waiting.length} waiting.`;
   form.clear();
   void lookAround();

@@ -7,6 +7,8 @@ export interface FieldData {
   areas: Area[];
   services: Choice[];
   partners: Choice[];
+  /** Public key of the server, in Base64. */
+  sealingKey: string;
 }
 
 export interface Choice {
