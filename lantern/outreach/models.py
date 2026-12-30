@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+from django.db import models
+from django.utils import timezone
+
+from lantern.organization.models import Area, Partner, ServiceType, Shift, User
+
+
+class EncounterQuerySet(models.QuerySet["Encounter"]):
+    def visible_to(self, user: User) -> EncounterQuerySet:
+        return self.filter(shift__in=Shift.objects.visible_to(user))
+
+
+class Encounter(models.Model):
+    """Something that happened with one person in the street, known or not (R01).
+
+    It never says who the person was: that is the work of a link, in another module.
+    """
+
+    id = models.UUIDField(primary_key=True)  # created on the phone
+    shift = models.ForeignKey(Shift, models.PROTECT, related_name="encounters")
+    area = models.ForeignKey(Area, models.PROTECT)
+    recorded_by = models.ForeignKey(User, models.PROTECT, related_name="encounters")
+    recorded_at = models.DateTimeField()
+    received_at = models.DateTimeField(default=timezone.now)
+    content_hash = models.CharField(max_length=64)
+    note = models.CharField(max_length=500, blank=True)
+    # What the worker typed about a known person. It is cleared once someone settles the match.
+    client_hint = models.CharField(max_length=100, blank=True)
+    needs_follow_up = models.BooleanField(default=False)
+    referred_to = models.ForeignKey(Partner, models.PROTECT, null=True, blank=True)
+
+    objects = EncounterQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["recorded_at"]
+
+    def __str__(self) -> str:
+        return f"Encounter in {self.area}"
+
+
+class ServiceGiven(models.Model):
+    encounter = models.ForeignKey(Encounter, models.CASCADE, related_name="services")
+    type = models.ForeignKey(ServiceType, models.PROTECT)
+    quantity = models.PositiveSmallIntegerField(default=1)
+
+    class Meta:
+        ordering = ["type__position", "type__name"]
+        constraints = [
+            models.UniqueConstraint(fields=["encounter", "type"], name="one_line_per_service"),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=1, quantity__lte=99), name="reasonable_quantity"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.type} × {self.quantity}" if self.quantity > 1 else str(self.type)

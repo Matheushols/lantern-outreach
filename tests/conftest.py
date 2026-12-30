@@ -1,10 +1,23 @@
+import uuid
 from collections.abc import Callable
 from itertools import count
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 
-from lantern.organization.models import Membership, OfficeRole, Program, Role, User
+from lantern.organization.models import (
+    Area,
+    Membership,
+    OfficeRole,
+    Program,
+    Role,
+    ServiceType,
+    Shift,
+    User,
+)
+from lantern.outreach.content import EncounterData
+from lantern.outreach.models import Encounter
 
 PASSWORD = "a warm cup of tea"
 
@@ -91,3 +104,56 @@ def executive(staff: StaffFactory) -> User:
 @pytest.fixture
 def administrator(staff: StaffFactory) -> User:
     return staff(OfficeRole.ADMINISTRATOR)
+
+
+@pytest.fixture
+def area(db: None) -> Area:
+    return Area.objects.create(name="Old Rail Yard")
+
+
+@pytest.fixture
+def socks(db: None) -> ServiceType:
+    return ServiceType.objects.create(name="Socks", position=1)
+
+
+@pytest.fixture
+def food(db: None) -> ServiceType:
+    return ServiceType.objects.create(name="Food", position=2)
+
+
+@pytest.fixture
+def shift(program: Program, worker: User) -> Shift:
+    return Shift.start(program, worker, timezone.now())
+
+
+type ContentFactory = Callable[..., dict[str, object]]
+
+
+@pytest.fixture
+def content(shift: Shift, area: Area, worker: User) -> ContentFactory:
+    """Writes an encounter the way the phone does."""
+
+    def write(**changes: object) -> dict[str, object]:
+        return {
+            "id": str(uuid.uuid4()),
+            "shift": shift.pk,
+            "area": area.pk,
+            "recordedBy": worker.pk,
+            "recordedAt": timezone.now().isoformat(),
+            "services": [],
+            "note": "",
+            "clientHint": "",
+            "followUp": False,
+            "referral": None,
+            **changes,
+        }
+
+    return write
+
+
+type EncounterFactory = Callable[..., Encounter]
+
+
+@pytest.fixture
+def encounter(content: ContentFactory) -> EncounterFactory:
+    return lambda **changes: EncounterData.read(content(**changes)).save()
