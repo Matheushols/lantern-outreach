@@ -97,3 +97,35 @@ class CaseNote(models.Model):
     @property
     def text(self) -> str:
         return decrypt(self.body) if self.restricted else self.body
+
+
+class Goal(models.Model):
+    """Something the person wants to reach. The tasks are the steps."""
+
+    case = models.ForeignKey(Case, models.CASCADE, related_name="goals")
+    title = models.CharField("goal", max_length=200)
+    reached_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class Task(models.Model):
+    case = models.ForeignKey(Case, models.CASCADE, related_name="tasks")
+    goal = models.ForeignKey(Goal, models.SET_NULL, null=True, blank=True, related_name="tasks")
+    title = models.CharField("task", max_length=200)
+    due_on = models.DateField("due")
+    done_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["due_on", "pk"]
+
+    def __str__(self) -> str:
+        return self.title
+
+    @property
+    def late(self) -> bool:
+        return self.done_at is None and self.due_on < timezone.localdate()

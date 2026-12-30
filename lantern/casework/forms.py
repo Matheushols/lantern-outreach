@@ -3,7 +3,7 @@ from typing import Any
 from django import forms
 
 from lantern.casework.life_cycle import possible_managers
-from lantern.casework.models import Case
+from lantern.casework.models import Case, Goal, Task
 from lantern.organization.models import User
 
 
@@ -28,3 +28,25 @@ class NoteForm(forms.Form):
         label="Restricted",
         help_text="Only the assigned case manager and the program manager can read it.",
     )
+
+
+class GoalForm(forms.ModelForm[Goal]):
+    prefix = "goal"
+
+    class Meta:
+        model = Goal
+        fields = ["title"]
+
+
+class TaskForm(forms.ModelForm[Task]):
+    prefix = "task"
+
+    class Meta:
+        model = Task
+        fields = ["title", "due_on", "goal"]
+        widgets = {"due_on": forms.DateInput(attrs={"type": "date"})}
+
+    def __init__(self, case: Case, *args: Any, **kwargs: Any) -> None:
+        kwargs["instance"] = Task(case=case)
+        super().__init__(*args, **kwargs)
+        self.fields["goal"].queryset = case.goals.filter(reached_at=None)  # type: ignore[attr-defined]

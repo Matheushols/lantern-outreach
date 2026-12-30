@@ -14,6 +14,27 @@
   {% endif %}
 </section>
 <section>
+  <h2>Plan</h2>
+  <div class="columns">
+  <div class="card">
+    <h3>Goals</h3>
+    <ul class="plain">
+      {% for goal in goals %}
+      <li class="row spread"><span>{{ goal }}{% if goal.reached_at %} <span class="tag good">reached</span>{% endif %}</span>
+      <form method="post" action="{% url 'reach-goal' goal.pk %}">{% csrf_token %}<button class="quiet" aria-label="{% if goal.reached_at %}Not reached yet{% else %}Reached{% endif %}: {{ goal }}">{% if goal.reached_at %}Not yet{% else %}Reached{% endif %}</button></form></li>
+      {% empty %}<li>What does the person want?</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'plan' case.pk %}">{% csrf_token %}{{ goal_form }}<button class="quiet">Add goal</button></form>
+  </div>
+  <div class="card">
+    <h3>Tasks</h3>
+    <ul class="plain">{% for task in tasks %}{% include "casework/task.html" %}{% empty %}<li>None yet.</li>{% endfor %}</ul>
+    <form method="post" action="{% url 'plan' case.pk %}">{% csrf_token %}{{ task_form }}<button class="quiet">Add task</button></form>
+  </div>
+  </div>
+</section>
+<section>
   <h2>Notes</h2>
   <form method="post" action="{% url 'write-note' case.pk %}" class="card">{% csrf_token %}{{ note_form }}<button>Save note</button></form>
   {% for note in notes %}

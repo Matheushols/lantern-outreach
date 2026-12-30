@@ -2,11 +2,12 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from lantern.casework.forms import AssignForm, NoteForm
+from lantern.casework.forms import AssignForm, GoalForm, NoteForm, TaskForm
 from lantern.casework.life_cycle import NotPossible, assign, open_case
-from lantern.casework.models import Case, CaseNote, CaseStatus
+from lantern.casework.models import Case, CaseNote, CaseStatus, Goal, Task
 from lantern.clients.models import managed_clients
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.models import AuditEntry, Role
@@ -55,6 +56,10 @@ def case_details(request: StaffRequest, pk: int) -> HttpResponse:
         "case": case,
         "assign_form": AssignForm(case),
         "note_form": NoteForm(),
+        "goals": case.goals.all(),
+        "goal_form": GoalForm(),
+        "tasks": case.tasks.select_related("goal"),
+        "task_form": TaskForm(case),
         "notes": case.notes.select_related("author"),
     }
     return render(request, "casework/case.html", context)
@@ -96,3 +101,43 @@ def restricted_note(request: StaffRequest, pk: int) -> HttpResponse:
         raise PermissionDenied
     AuditEntry.record(request.user, "opened", note)
     return render(request, "casework/restricted_note.html", {"note": note})
+
+
+@only_managers
+@require_POST
+def plan(request: StaffRequest, pk: int) -> HttpResponse:
+    """Adds a goal or a task to the plan."""
+    case = get_object_or_404(Case.objects.visible_to(request.user), pk=pk)
+    adding_task = "task-title" in request.POST
+    form = TaskForm(case, request.POST) if adding_task else GoalForm(request.POST)
+    form.instance.case = case
+    if form.is_valid():
+        AuditEntry.record(request.user, "planned", form.save())
+    else:
+        messages.error(request, "Not added. A task needs a title and a date, a goal needs a title.")
+    return redirect("case", pk)
+
+
+@only_managers
+@require_POST
+def finish_task(request: StaffRequest, pk: int) -> HttpResponse:
+    """Marks a task as done, or as not done when it was marked by mistake."""
+    visible = Case.objects.visible_to(request.user)
+    task = get_object_or_404(Task, pk=pk, case__in=visible)
+    task.done_at = None if task.done_at else timezone.now()
+    task.save(update_fields=["done_at"])
+    AuditEntry.record(request.user, "finished" if task.done_at else "took back", task)
+    if "HX-Request" in request.headers:
+        return render(request, "casework/task.html", {"task": task})
+    return redirect("case", task.case_id)
+
+
+@only_managers
+@require_POST
+def reach_goal(request: StaffRequest, pk: int) -> HttpResponse:
+    visible = Case.objects.visible_to(request.user)
+    goal = get_object_or_404(Goal, pk=pk, case__in=visible)
+    goal.reached_at = None if goal.reached_at else timezone.now()
+    goal.save(update_fields=["reached_at"])
+    AuditEntry.record(request.user, "reached" if goal.reached_at else "took back", goal)
+    return redirect("case", goal.case_id)
