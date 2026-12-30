@@ -109,3 +109,16 @@ name = "migration knows nothing about cases and reports"
 type = "forbidden"
 source_modules = ["lantern.migration"]
 forbidden_modules = ["lantern.casework", "lantern.reporting"]
+
+[[tool.importlinter.contracts]]
+name = "nothing depends on the demonstration"
+type = "forbidden"
+source_modules = [
+    "lantern.organization",
+    "lantern.outreach",
+    "lantern.clients",
+    "lantern.casework",
+    "lantern.reporting",
+    "lantern.migration",
+]
+forbidden_modules = ["lantern.demo"]
