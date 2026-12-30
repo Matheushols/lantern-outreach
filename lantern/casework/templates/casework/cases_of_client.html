@@ -1,0 +1,12 @@
+<h2>Cases</h2>
+<ul class="plain card">
+  {% for case in cases %}
+  <li><a href="{% url 'case' case.pk %}">{{ case.program }}</a> <span class="tag">{{ case.get_status_display }}</span> <span class="soft">{{ case.manager|default_if_none:"" }}</span></li>
+  {% empty %}<li>None yet.</li>
+  {% endfor %}
+  {% if programs %}
+  <li><form method="post" action="{% url 'client-cases' client.pk %}" class="row">{% csrf_token %}
+    <div><label for="case-program">Program</label><select id="case-program" name="program">{% for program in programs %}<option value="{{ program.pk }}">{{ program }}</option>{% endfor %}</select></div>
+    <button class="quiet">Open a case</button></form></li>
+  {% endif %}
+</ul>

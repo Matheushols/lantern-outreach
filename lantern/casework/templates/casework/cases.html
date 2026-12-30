@@ -1,0 +1,9 @@
+{% extends "organization/base.html" %}
+{% block title %}Cases{% endblock %}
+{% block content %}
+<h1>Cases</h1>
+<h2>Yours</h2>
+{% include "casework/case_table.html" with cases=own %}
+<h2>Others in your programs</h2>
+{% include "casework/case_table.html" with cases=others %}
+{% endblock %}

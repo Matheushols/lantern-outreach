@@ -11,6 +11,8 @@ from cryptography.hazmat.primitives.serialization import load_der_public_key
 from django.test import Client
 from django.utils import timezone
 
+from lantern.casework.life_cycle import assign, open_case
+from lantern.casework.models import Case
 from lantern.clients.models import Client as Person
 from lantern.clients.models import Consent, ConsentScope
 from lantern.clients.profiles import create_profile
@@ -212,3 +214,12 @@ def person(program: Program, case_manager: User) -> PersonFactory:
         )
 
     return create
+
+
+@pytest.fixture
+def case(person: PersonFactory, program: Program, case_manager: User) -> Case:
+    """An active case, assigned to the case manager."""
+    opened = open_case(person(), program, case_manager)
+    assign(opened, case_manager, case_manager)
+    opened.refresh_from_db()
+    return opened

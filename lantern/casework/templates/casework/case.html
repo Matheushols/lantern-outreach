@@ -1,0 +1,16 @@
+{% extends "organization/base.html" %}
+{% block title %}Case {{ case.pk }}{% endblock %}
+{% block content %}
+<h1><a href="{% url 'client' case.person.pk %}">{{ case.person }}</a></h1>
+<section class="card">
+  <dl>
+    <dt>Program</dt><dd>{{ case.program }}</dd>
+    <dt>State</dt><dd><span class="tag">{{ case.get_status_display }}</span></dd>
+    <dt>Opened</dt><dd>{{ case.opened_at|date:"j M Y" }}</dd>
+    <dt>Case manager</dt><dd>{{ case.manager|default_if_none:"Nobody yet" }}</dd>
+  </dl>
+  {% if case.status != "closed" %}
+  <form method="post" action="{% url 'assign-case' case.pk %}" class="row">{% csrf_token %}{{ assign_form }}<button class="quiet">Assign</button></form>
+  {% endif %}
+</section>
+{% endblock %}

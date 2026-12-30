@@ -1,5 +1,6 @@
 from django.urls import path
 
+from lantern.casework import views as casework
 from lantern.clients import comparing
 from lantern.clients import views as clients
 from lantern.organization import administration, audit, shifts
@@ -67,6 +68,10 @@ urlpatterns = [
     path("clients/duplicates/<int:pk>/", comparing.compare, name="compare"),
     path("clients/<int:pk>/merges/<int:merge_pk>/undo/", comparing.separate, name="undo-merge"),
     path("clients/new/", clients.new_client, name="new-client"),
+    path("clients/<int:pk>/cases/", casework.cases_of_client, name="client-cases"),
+    path("cases/", casework.cases, name="cases"),
+    path("cases/<int:pk>/", casework.case_details, name="case"),
+    path("cases/<int:pk>/assign/", casework.assign_case, name="assign-case"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),
     path("records-to-review/", review.rejected_records, name="rejected-records"),

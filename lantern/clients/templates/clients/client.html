@@ -29,6 +29,7 @@
   {% endif %}
 </section>
 </div>
+<div hx-get="{% url 'client-cases' client.pk %}" hx-trigger="load"><p><a href="{% url 'client-cases' client.pk %}">Cases</a></p></div>
 {% if merges %}
 <h2>Merged profiles</h2>
 <ul class="plain card">
