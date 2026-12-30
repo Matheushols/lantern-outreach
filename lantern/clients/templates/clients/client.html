@@ -28,7 +28,8 @@
 <ul class="plain card">
   {% for link in links %}
   <li><a href="{% url 'encounter' link.encounter_id %}">{{ link.encounter.area }}, {{ link.encounter.shift.service_date|date:"j M Y" }}</a><br>
-  <span class="soft">{{ link }}. Linked by {{ link.linked_by }} on {{ link.linked_at|date:"j M Y" }}</span></li>
+  <span class="soft">{{ link }}. Linked by {{ link.linked_by }} on {{ link.linked_at|date:"j M Y" }}{% if link.undone_at %}. Undone by {{ link.undone_by }} on {{ link.undone_at|date:"j M Y" }}{% endif %}</span>
+  {% if link.undone_at %}<span class="tag">undone</span>{% else %}<form method="post" action="{% url 'undo-link' client.pk link.pk %}" class="inline">{% csrf_token %}<button class="quiet" aria-label="Undo the link of {{ link.encounter.shift.service_date|date:'j M Y' }}">Undo</button></form>{% endif %}</li>
   {% empty %}<li>None yet.</li>
   {% endfor %}
 </ul>

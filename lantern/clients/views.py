@@ -13,7 +13,7 @@ from lantern.clients.forms import (
     ProfileForm,
     ShareForm,
 )
-from lantern.clients.links import link
+from lantern.clients.links import link, undo_link
 from lantern.clients.models import Client, EncounterLink, LinkOrigin, managed_clients
 from lantern.clients.profiles import NotAllowed, create_profile, share
 from lantern.organization.access import StaffRequest, allow
@@ -95,7 +95,9 @@ def links_seen_by(user: User, client: Client) -> QuerySet[EncounterLink]:
     """A profile may be shared between programs. The encounters of each one are not."""
     visible = Encounter.objects.visible_to(user)
     links = EncounterLink.objects.filter(client=client, encounter__in=visible)
-    return links.select_related("encounter__area", "encounter__shift__program", "linked_by")
+    return links.select_related(
+        "encounter__area", "encounter__shift__program", "linked_by", "undone_by"
+    )
 
 
 @only_managers
@@ -127,4 +129,13 @@ def link_encounter(request: StaffRequest, pk: int, encounter: UUID) -> HttpRespo
         messages.success(request, "Linked.")
     except NotAllowed as problem:
         messages.error(request, str(problem))
+    return redirect("client", pk)
+
+
+@only_managers
+@require_POST
+def undo_encounter_link(request: StaffRequest, pk: int, link_pk: int) -> HttpResponse:
+    client = get_object_or_404(managed_clients(request.user), pk=pk)
+    undo_link(get_object_or_404(links_seen_by(request.user, client), pk=link_pk), request.user)
+    messages.success(request, "The link was undone. The encounter is anonymous again.")
     return redirect("client", pk)

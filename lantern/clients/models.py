@@ -133,6 +133,7 @@ class EncounterLink(models.Model):
     linked_by = models.ForeignKey(User, models.PROTECT, related_name="+")
     linked_at = models.DateTimeField(default=timezone.now)
     undone_at = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey(User, models.PROTECT, null=True, related_name="+")
 
     class Meta:
         ordering = ["-linked_at"]

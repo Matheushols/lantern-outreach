@@ -48,6 +48,9 @@ urlpatterns = [
         clients.link_encounter,
         name="link-encounter",
     ),
+    path(
+        "clients/<int:pk>/links/<int:link_pk>/undo/", clients.undo_encounter_link, name="undo-link"
+    ),
     path("clients/new/", clients.new_client, name="new-client"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),

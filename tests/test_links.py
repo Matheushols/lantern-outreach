@@ -66,3 +66,22 @@ def test_an_encounter_of_another_program_cannot_be_linked(
     outsider = signed_in(staff(Role.CASE_MANAGER, other_program))
     address = f"/clients/{stranger.pk}/encounters/{encounter().pk}/"
     assert outsider.post(address).status_code == 404
+
+
+def test_c02_undoing_keeps_the_history_and_frees_the_encounter(
+    signed_in: Browser, person: PersonFactory, encounter: EncounterFactory, case_manager: User
+) -> None:
+    blanket, walter = encounter(), person()
+    made = link(blanket, walter, LinkOrigin.RECOGNISED, case_manager)
+    browser = signed_in(case_manager)
+    browser.post(f"/clients/{walter.pk}/links/{made.pk}/undo/")
+    made.refresh_from_db()
+    undone_at = made.undone_at
+    assert made.undone_by == case_manager
+    assert "Undone by" in browser.get(f"/clients/{walter.pk}/").text
+
+    browser.post(f"/clients/{walter.pk}/links/{made.pk}/undo/")
+    made.refresh_from_db()
+    assert made.undone_at == undone_at, "undoing twice changes nothing"
+    link(blanket, person("Someone Else"), LinkOrigin.RECOGNISED, case_manager)
+    assert EncounterLink.objects.filter(encounter=blanket).count() == 2

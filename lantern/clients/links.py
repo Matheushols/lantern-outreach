@@ -1,6 +1,7 @@
 """Connecting an encounter to a person who agreed to it (R08)."""
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from lantern.clients.models import Client, ConsentScope, EncounterLink, LinkOrigin
 from lantern.clients.profiles import NotAllowed
@@ -23,3 +24,10 @@ def link(encounter: Encounter, client: Client, origin: LinkOrigin, author: User)
         raise NotAllowed("This encounter is already linked to someone.") from error
     AuditEntry.record(author, "linked", made)
     return made
+
+
+def undo_link(made: EncounterLink, author: User) -> None:
+    """Ends the link and keeps it as history. The encounter becomes anonymous again."""
+    active = EncounterLink.objects.filter(pk=made.pk, undone_at=None)
+    if active.update(undone_at=timezone.now(), undone_by=author):
+        AuditEntry.record(author, "undid", made)
