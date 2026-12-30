@@ -6,7 +6,7 @@ import pytest
 from lantern.organization.models import Area, Program, Role, ServiceType, Shift, User
 from lantern.outreach.content import EncounterData, InvalidContent
 from lantern.outreach.models import Encounter
-from tests.conftest import ContentFactory, EncounterFactory, StaffFactory
+from tests.conftest import Browser, ContentFactory, EncounterFactory, StaffFactory
 
 
 def test_an_anonymous_encounter_needs_only_shift_and_area(
@@ -91,3 +91,44 @@ def test_f09_after_midnight_counts_on_the_first_day(
     assert list(Encounter.objects.between(first, first)) == [saved]
     assert not Encounter.objects.between(second, second).exists()
     assert saved.recorded_at == late
+
+
+def test_a_correction_keeps_what_it_replaces(
+    signed_in: Browser,
+    encounter: EncounterFactory,
+    manager: User,
+    socks: ServiceType,
+    food: ServiceType,
+) -> None:
+    saved = encounter(services=[{"type": socks.pk, "quantity": 1}], note="Blue tent")
+    harbor = Area.objects.create(name="Harbor")
+    data = {"area": harbor.pk, f"service_{food.pk}": 2, "note": "", "reason": "Wrong area"}
+    page = f"/encounters/{saved.pk}/"
+    assert signed_in(manager).post(f"{page}correct/", data).status_code == 302
+
+    corrected = Encounter.objects.get()
+    assert corrected.content()["area"] == "Harbor"
+    assert corrected.content()["services"] == ["Food × 2"]
+    assert corrected.content_hash == saved.content_hash
+    revision = corrected.revisions.get()
+    assert (revision.author, revision.reason) == (manager, "Wrong area")
+    assert revision.replaced["area"] == "Old Rail Yard"
+    assert revision.replaced["services"] == ["Socks"]
+    assert "Blue tent" in signed_in(manager).get(page).text
+
+
+def test_a_correction_needs_a_reason(
+    signed_in: Browser, encounter: EncounterFactory, worker: User, area: Area
+) -> None:
+    saved = encounter()
+    signed_in(worker).post(f"/encounters/{saved.pk}/correct/", {"area": area.pk, "note": "x"})
+    assert Encounter.objects.get().note == ""
+
+
+def test_a_stranger_cannot_open_or_correct(
+    signed_in: Browser, encounter: EncounterFactory, staff: StaffFactory
+) -> None:
+    saved = encounter()
+    browser = signed_in(staff(Role.OUTREACH_WORKER))
+    assert browser.get(f"/encounters/{saved.pk}/").status_code == 404
+    assert browser.get(f"/encounters/{saved.pk}/correct/").status_code == 404

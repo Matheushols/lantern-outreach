@@ -1,0 +1,29 @@
+{% extends "organization/base.html" %}
+{% block title %}Encounter{% endblock %}
+{% block content %}
+<div class="row spread"><h1>Encounter in {{ encounter.area }}</h1><a class="button quiet" href="{% url 'correct-encounter' encounter.pk %}">Correct</a></div>
+<dl class="card">
+  <dt>Shift</dt><dd>{{ encounter.shift }}</dd>
+  <dt>Time</dt><dd>{{ encounter.recorded_at|date:"j M Y, H:i" }}</dd>
+  <dt>Recorded by</dt><dd>{{ encounter.recorded_by }}</dd>
+  <dt>Given</dt><dd>{{ encounter.services.all|join:", "|default:"Nothing recorded" }}</dd>
+  {% if encounter.referred_to %}<dt>Referred to</dt><dd>{{ encounter.referred_to }}</dd>{% endif %}
+  {% if encounter.needs_follow_up %}<dt>Follow-up</dt><dd>Needed</dd>{% endif %}
+  {% if encounter.note %}<dt>Note</dt><dd>{{ encounter.note|linebreaksbr }}</dd>{% endif %}
+</dl>
+{% if revisions %}
+<h2>Previous contents</h2>
+{% for revision in revisions %}
+<div class="card">
+  <p><strong>{{ revision.reason }}</strong><br><span class="soft">Replaced by {{ revision.author }} on {{ revision.created_at|date:"j M Y, H:i" }}</span></p>
+  <dl>
+    <dt>Area</dt><dd>{{ revision.replaced.area }}</dd>
+    <dt>Given</dt><dd>{{ revision.replaced.services|join:", "|default:"Nothing recorded" }}</dd>
+    {% if revision.replaced.referred_to %}<dt>Referred to</dt><dd>{{ revision.replaced.referred_to }}</dd>{% endif %}
+    {% if revision.replaced.needs_follow_up %}<dt>Follow-up</dt><dd>Needed</dd>{% endif %}
+    {% if revision.replaced.note %}<dt>Note</dt><dd>{{ revision.replaced.note|linebreaksbr }}</dd>{% endif %}
+  </dl>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

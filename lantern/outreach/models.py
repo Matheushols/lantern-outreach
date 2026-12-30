@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 from django.db import models
 from django.utils import timezone
@@ -44,6 +45,16 @@ class Encounter(models.Model):
     def __str__(self) -> str:
         return f"Encounter in {self.area}"
 
+    def content(self) -> dict[str, Any]:
+        """The part that can be corrected, readable without looking up anything else."""
+        return {
+            "area": self.area.name,
+            "services": [str(line) for line in self.services.select_related("type")],
+            "note": self.note,
+            "referred_to": self.referred_to.name if self.referred_to else "",
+            "needs_follow_up": self.needs_follow_up,
+        }
+
 
 class ServiceGiven(models.Model):
     encounter = models.ForeignKey(Encounter, models.CASCADE, related_name="services")
@@ -61,3 +72,19 @@ class ServiceGiven(models.Model):
 
     def __str__(self) -> str:
         return f"{self.type} × {self.quantity}" if self.quantity > 1 else str(self.type)
+
+
+class EncounterRevision(models.Model):
+    """The content that a correction replaced (R05)."""
+
+    encounter = models.ForeignKey(Encounter, models.CASCADE, related_name="revisions")
+    replaced = models.JSONField()
+    reason = models.CharField(max_length=200)
+    author = models.ForeignKey(User, models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self) -> str:
+        return self.reason

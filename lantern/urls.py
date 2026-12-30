@@ -2,6 +2,7 @@ from django.urls import path
 
 from lantern.organization import administration, audit, shifts
 from lantern.organization import views as organization
+from lantern.outreach import views as outreach
 
 urlpatterns = [
     path("health/", organization.health, name="health"),
@@ -30,5 +31,7 @@ urlpatterns = [
     path("shifts/<int:pk>/join/", shifts.join_shift, name="join-shift"),
     path("shifts/<int:pk>/end/", shifts.end_shift, name="end-shift"),
     path("access-log/", audit.access_log, name="access-log"),
+    path("encounters/<uuid:pk>/", outreach.encounter_details, name="encounter"),
+    path("encounters/<uuid:pk>/correct/", outreach.correct_encounter, name="correct-encounter"),
     path("", organization.home, name="home"),
 ]
