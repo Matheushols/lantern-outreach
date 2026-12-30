@@ -9,6 +9,7 @@ from django.utils import timezone
 from lantern.organization.models import (
     Area,
     Membership,
+    OutcomeType,
     Partner,
     Program,
     ServiceType,
@@ -78,6 +79,12 @@ class ServiceTypeForm(forms.ModelForm[ServiceType]):
 class PartnerForm(forms.ModelForm[Partner]):
     class Meta:
         model = Partner
+        fields = ["name", "is_active"]
+
+
+class OutcomeTypeForm(forms.ModelForm[OutcomeType]):
+    class Meta:
+        model = OutcomeType
         fields = ["name", "is_active"]
 
 

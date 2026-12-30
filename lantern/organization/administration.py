@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 from lantern.organization.access import StaffRequest, allow
 from lantern.organization.forms import (
     AreaForm,
+    OutcomeTypeForm,
     PartnerForm,
     ProgramForm,
     ServiceTypeForm,
@@ -24,6 +25,7 @@ from lantern.organization.models import (
     Area,
     AuditEntry,
     OfficeRole,
+    OutcomeType,
     Partner,
     Program,
     ServiceType,
@@ -46,6 +48,7 @@ LISTINGS = {
     "areas": Listing("Areas", "area", Area, AreaForm),
     "services": Listing("Types of service", "type of service", ServiceType, ServiceTypeForm),
     "partners": Listing("Partner organisations", "partner", Partner, PartnerForm),
+    "outcomes": Listing("Outcomes of cases", "outcome", OutcomeType, OutcomeTypeForm),
 }
 
 

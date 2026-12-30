@@ -1,11 +1,14 @@
-import pytest
+from datetime import timedelta
 
-from lantern.casework.life_cycle import NotPossible, open_case
+import pytest
+from django.utils import timezone
+
+from lantern.casework.life_cycle import NotPossible, close, lose_contact, open_case, resume
 from lantern.casework.models import Case, CaseStatus
 from lantern.clients.duplicates import merge
 from lantern.clients.models import ConsentScope
 from lantern.clients.profiles import withdraw
-from lantern.organization.models import Program, Role, User
+from lantern.organization.models import OutcomeType, Program, Role, User
 from tests.conftest import Browser, PersonFactory, StaffFactory
 
 
@@ -58,3 +61,47 @@ def test_who_sees_a_case(
 def test_a_case_leaves_with_the_consent(case: Case, manager: User) -> None:
     withdraw(case.client, ConsentScope.PROFILE, manager)
     assert not Case.objects.visible_to(manager).exists()
+
+
+@pytest.fixture
+def housed(db: None) -> OutcomeType:
+    return OutcomeType.objects.create(name="Housed")
+
+
+def test_closes_with_an_outcome_and_reopens(
+    signed_in: Browser, case_manager: User, case: Case, housed: OutcomeType
+) -> None:
+    browser = signed_in(case_manager)
+    page = f"/cases/{case.pk}/state/"
+    browser.post(page, {"step": "close"})
+    case.refresh_from_db()
+    assert case.status == CaseStatus.ACTIVE, "an outcome is required"
+    browser.post(page, {"step": "close", "outcome": housed.pk})
+    case.refresh_from_db()
+    assert (case.status, case.outcome) == (CaseStatus.CLOSED, housed)
+    browser.post(page, {"step": "resume"})
+    case.refresh_from_db()
+    assert (case.status, case.outcome, case.closed_at) == (CaseStatus.ACTIVE, None, None)
+
+
+def test_a_case_without_contact_waits_90_days(
+    case: Case, housed: OutcomeType, manager: User
+) -> None:
+    lose_contact(case, manager)
+    with pytest.raises(NotPossible, match="90 days"):
+        close(case, housed, manager)
+    Case.objects.update(on_hold_since=timezone.now() - timedelta(days=91))
+    close(case, housed, manager)
+    case.refresh_from_db()
+    assert case.status == CaseStatus.CLOSED
+
+
+def test_impossible_steps_are_refused(case: Case, manager: User, housed: OutcomeType) -> None:
+    with pytest.raises(NotPossible):
+        resume(case, manager)
+    close(case, housed, manager)
+    with pytest.raises(NotPossible):
+        lose_contact(case, manager)
+    open_case(case.client, case.program, manager)
+    with pytest.raises(NotPossible, match="another case"):
+        resume(case, manager)

@@ -4,7 +4,7 @@ from django import forms
 
 from lantern.casework.life_cycle import possible_managers
 from lantern.casework.models import Case, Goal, Referral, Task
-from lantern.organization.models import Partner, User
+from lantern.organization.models import OutcomeType, Partner, User
 
 
 class AssignForm(forms.Form):
@@ -65,3 +65,7 @@ class ReferralStatusForm(forms.ModelForm[Referral]):
     class Meta:
         model = Referral
         fields = ["status"]
+
+
+class CloseForm(forms.Form):
+    outcome = forms.ModelChoiceField(OutcomeType.objects.filter(is_active=True))

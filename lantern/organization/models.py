@@ -222,6 +222,19 @@ class Shift(models.Model):
         return shift
 
 
+class OutcomeType(models.Model):
+    """How a case can end, in the words of the organisation and its funders."""
+
+    name = models.CharField(max_length=100, unique=True)
+    is_active = models.BooleanField("in use", default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class AuditEntry(models.Model):
     """Who did what. It holds identifiers only, never names or contents (R14).
 

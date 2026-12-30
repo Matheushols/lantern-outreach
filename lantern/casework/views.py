@@ -7,13 +7,14 @@ from django.views.decorators.http import require_POST
 
 from lantern.casework.forms import (
     AssignForm,
+    CloseForm,
     GoalForm,
     NoteForm,
     ReferralForm,
     ReferralStatusForm,
     TaskForm,
 )
-from lantern.casework.life_cycle import NotPossible, assign, open_case
+from lantern.casework.life_cycle import NotPossible, assign, close, lose_contact, open_case, resume
 from lantern.casework.models import Case, CaseNote, CaseStatus, Goal, Referral, Task
 from lantern.clients.models import managed_clients
 from lantern.organization.access import StaffRequest, allow
@@ -63,6 +64,7 @@ def case_details(request: StaffRequest, pk: int) -> HttpResponse:
         "case": case,
         "assign_form": AssignForm(case),
         "note_form": NoteForm(),
+        "close_form": CloseForm(),
         "referrals": case.referrals.select_related("partner"),
         "referral_form": ReferralForm(),
         "referral_states": Referral.Status.choices,
@@ -174,3 +176,23 @@ def update_referral(request: StaffRequest, pk: int) -> HttpResponse:
     if form.is_valid():
         AuditEntry.record(request.user, f"marked as {referral.status}", form.save())
     return redirect("case", referral.case_id)
+
+
+@only_managers
+@require_POST
+def change_state(request: StaffRequest, pk: int) -> HttpResponse:
+    case = get_object_or_404(Case.objects.visible_to(request.user), pk=pk)
+    form = CloseForm(request.POST)
+    try:
+        match request.POST.get("step"):
+            case "lose-contact":
+                lose_contact(case, request.user)
+            case "resume":
+                resume(case, request.user)
+            case "close" if form.is_valid():
+                close(case, form.cleaned_data["outcome"], request.user)
+            case _:
+                raise NotPossible("Choose the outcome.")
+    except NotPossible as problem:
+        messages.error(request, str(problem))
+    return redirect("case", pk)

@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
 from lantern.clients.models import Client, managed_clients
 from lantern.organization.encryption import decrypt, encrypt
-from lantern.organization.models import Partner, Program, Role, User
+from lantern.organization.models import OutcomeType, Partner, Program, Role, User
+
+LOST_CONTACT_REVIEW = timedelta(days=90)
 
 
 class CaseStatus(models.TextChoices):
@@ -33,6 +37,9 @@ class Case(models.Model):
     manager = models.ForeignKey(User, models.PROTECT, null=True, related_name="cases")
     status = models.CharField(max_length=10, choices=CaseStatus, default=CaseStatus.OPEN)
     opened_at = models.DateTimeField(default=timezone.now)
+    on_hold_since = models.DateTimeField(null=True)
+    closed_at = models.DateTimeField(null=True)
+    outcome = models.ForeignKey(OutcomeType, models.PROTECT, null=True)
 
     objects = CaseQuerySet.as_manager()
 
@@ -48,10 +55,25 @@ class Case(models.Model):
                 condition=Q(status="open") | Q(manager__isnull=False),
                 name="a_case_in_progress_has_a_manager",
             ),
+            models.CheckConstraint(
+                condition=Q(status="closed", outcome__isnull=False, closed_at__isnull=False)
+                | (~Q(status="closed") & Q(outcome=None, closed_at=None)),
+                name="a_closed_case_has_an_outcome",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="on_hold") ^ Q(on_hold_since=None),
+                name="lost_contact_has_a_date",
+            ),
         ]
 
     def __str__(self) -> str:
         return f"{self.person}, {self.program}"
+
+    @property
+    def ready_for_review(self) -> bool:
+        """Contact was lost long enough ago for someone to consider closing the case."""
+        since = self.on_hold_since
+        return since is not None and since <= timezone.now() - LOST_CONTACT_REVIEW
 
     @property
     def person(self) -> Client:

@@ -8,10 +8,18 @@
     <dt>State</dt><dd><span class="tag">{{ case.get_status_display }}</span></dd>
     <dt>Opened</dt><dd>{{ case.opened_at|date:"j M Y" }}</dd>
     <dt>Case manager</dt><dd>{{ case.manager|default_if_none:"Nobody yet" }}</dd>
+    {% if case.on_hold_since %}<dt>Contact lost</dt><dd>{{ case.on_hold_since|date:"j M Y" }}{% if case.ready_for_review %} <span class="tag warn">more than 90 days: review</span>{% endif %}</dd>{% endif %}
+    {% if case.outcome %}<dt>Outcome</dt><dd>{{ case.outcome }}, {{ case.closed_at|date:"j M Y" }}</dd>{% endif %}
   </dl>
   {% if case.status != "closed" %}
   <form method="post" action="{% url 'assign-case' case.pk %}" class="row">{% csrf_token %}{{ assign_form }}<button class="quiet">Assign</button></form>
   {% endif %}
+  <form method="post" action="{% url 'change-state' case.pk %}" class="row">{% csrf_token %}
+  {% if case.status == "active" %}<button class="quiet" name="step" value="lose-contact" formnovalidate>Contact was lost</button>{% endif %}
+  {% if case.status == "on_hold" %}<button name="step" value="resume">There is contact again</button>{% endif %}
+  {% if case.status == "closed" %}<button class="quiet" name="step" value="resume">Reopen</button>{% endif %}
+  {% if case.status == "active" or case.ready_for_review %}{{ close_form }}<button class="quiet" name="step" value="close">Close the case</button>{% endif %}
+  </form>
 </section>
 <section>
   <h2>Plan</h2>
