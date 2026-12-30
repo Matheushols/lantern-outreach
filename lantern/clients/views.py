@@ -15,8 +15,12 @@ only_managers = allow(Role.CASE_MANAGER, Role.PROGRAM_MANAGER)
 
 @only_program_staff
 def clients(request: StaffRequest) -> HttpResponse:
-    context = {"found": Client.objects.visible_to(request.user)[:50]}
-    return render(request, "clients/clients.html", context)
+    """The name travels in the body of the request, so that it never reaches a log (A05)."""
+    name = request.POST.get("name", "").strip()[:100]
+    visible = Client.objects.visible_to(request.user)
+    context = {"name": name, "found": visible.named(name)[:20] if name else visible[:50]}
+    part = "HX-Request" in request.headers
+    return render(request, "clients/found.html" if part else "clients/clients.html", context)
 
 
 @only_program_staff

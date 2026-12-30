@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import TrigramWordSimilarity
 from django.db import models
 from django.utils import timezone
 
@@ -14,6 +16,10 @@ class ClientStatus(models.TextChoices):
     WITHDRAWN = "withdrawn", "Consent withdrawn"
 
 
+# Low on purpose: a wrong suggestion costs a glance, a missing one costs a second profile.
+LEAST_SIMILARITY = 0.3
+
+
 class ClientQuerySet(models.QuerySet["Client"]):
     def visible_to(self, user: User) -> ClientQuerySet:
         """The only door to the clients: those of the programs the user belongs to (R11).
@@ -22,6 +28,16 @@ class ClientQuerySet(models.QuerySet["Client"]):
         """
         reachable = Client.objects.filter(programs__in=user.programs())
         return self.filter(status=ClientStatus.ACTIVE, pk__in=reachable.values("pk"))
+
+    def named(self, name: str) -> ClientQuerySet:
+        """People with a similar name, the most similar first. "Jon Smyth" finds "John Smith"."""
+        wanted = normalise(name)
+        if not wanted:
+            return self.none()
+        similar = self.annotate(similarity=TrigramWordSimilarity(wanted, "search_name"))
+        return similar.filter(
+            models.Q(similarity__gte=LEAST_SIMILARITY) | models.Q(search_name__contains=wanted)
+        ).order_by("-similarity", "display_name")
 
 
 def managed_clients(user: User) -> ClientQuerySet:
@@ -53,6 +69,9 @@ class Client(models.Model):
 
     class Meta:
         ordering = ["display_name", "pk"]
+        indexes = [
+            GinIndex(fields=["search_name"], opclasses=["gin_trgm_ops"], name="similar_names")
+        ]
 
     def __str__(self) -> str:
         return self.display_name
