@@ -2,7 +2,15 @@ import pytest
 from django.contrib.auth import authenticate
 from django.db import IntegrityError
 
-from lantern.organization.models import Membership, OfficeRole, Program, Role, User
+from lantern.organization.models import (
+    Area,
+    Membership,
+    OfficeRole,
+    Program,
+    Role,
+    ServiceType,
+    User,
+)
 from tests.conftest import Browser, StaffFactory
 
 
@@ -89,3 +97,33 @@ def test_only_administrators_administer(role: str, staff: StaffFactory, signed_i
 def test_a_role_in_a_closed_program_opens_nothing(worker: User, program: Program) -> None:
     Program.objects.update(is_active=False)
     assert User.objects.get(pk=worker.pk).roles == frozenset()
+
+
+def test_adds_and_retires_a_service(signed_in: Browser, administrator: User) -> None:
+    browser = signed_in(administrator)
+    browser.post(
+        "/administration/services/new/", {"name": "Socks", "position": 1, "is_active": "on"}
+    )
+    socks = ServiceType.objects.get()
+    browser.post(f"/administration/services/{socks.pk}/", {"name": "Socks", "position": 1})
+    assert "not in use" in browser.get("/administration/services/").text
+
+
+@pytest.mark.parametrize(
+    ("boundary", "valid"),
+    [
+        ('{"type": "Polygon", "coordinates": [[[0, 0], [0, 1], [1, 1], [0, 0]]]}', True),
+        ("", True),
+        ('{"type": "Polygon", "coordinates": [[[0, 0], [0, 1], [1, 1], [2, 0]]]}', False),
+        ('{"type": "Polygon", "coordinates": [[[0, 0], [0, 99], [1, 1], [0, 0]]]}', False),
+        ('{"type": "Point", "coordinates": [0, 0]}', False),
+        ("[1, 2]", False),
+    ],
+)
+def test_the_boundary_of_an_area(
+    boundary: str, valid: bool, signed_in: Browser, administrator: User
+) -> None:
+    signed_in(administrator).post(
+        "/administration/areas/new/", {"name": "Harbor", "boundary": boundary, "is_active": "on"}
+    )
+    assert Area.objects.exists() is valid

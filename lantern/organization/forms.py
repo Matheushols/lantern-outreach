@@ -4,7 +4,15 @@ from django import forms
 from django.contrib.auth import authenticate
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
-from lantern.organization.models import Membership, Program, SignInFailure, User
+from lantern.organization.models import (
+    Area,
+    Membership,
+    Partner,
+    Program,
+    ServiceType,
+    SignInFailure,
+    User,
+)
 
 
 class CodeForm(forms.Form):
@@ -50,6 +58,24 @@ class SignInForm(forms.Form):
 class ProgramForm(forms.ModelForm[Program]):
     class Meta:
         model = Program
+        fields = ["name", "is_active"]
+
+
+class AreaForm(forms.ModelForm[Area]):
+    class Meta:
+        model = Area
+        fields = ["name", "boundary", "is_active"]
+
+
+class ServiceTypeForm(forms.ModelForm[ServiceType]):
+    class Meta:
+        model = ServiceType
+        fields = ["name", "position", "is_active"]
+
+
+class PartnerForm(forms.ModelForm[Partner]):
+    class Meta:
+        model = Partner
         fields = ["name", "is_active"]
 
 

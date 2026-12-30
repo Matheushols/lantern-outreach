@@ -6,6 +6,7 @@ from typing import Any, ClassVar
 
 import pyotp
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import QuerySet
 from django.utils import timezone
@@ -119,6 +120,65 @@ class Membership(models.Model):
 
     def __str__(self) -> str:
         return f"{self.program}: {self.get_role_display()}"
+
+
+def validate_boundary(boundary: object) -> None:
+    """Accepts a GeoJSON polygon: longitude and latitude, first and last points equal."""
+    try:
+        valid = boundary["type"] == "Polygon" and all(  # type: ignore[index]
+            len(ring) >= 4
+            and ring[0] == ring[-1]
+            and all(-180 <= x <= 180 and -90 <= y <= 90 for x, y in ring)
+            for ring in boundary["coordinates"]  # type: ignore[index]
+        )
+    except (KeyError, TypeError, ValueError):
+        valid = False
+    if not valid:
+        raise ValidationError("This is not a GeoJSON polygon.")
+
+
+class Area(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    boundary = models.JSONField(
+        null=True,
+        blank=True,
+        validators=[validate_boundary],
+        help_text="Optional GeoJSON polygon. With it, the phone can suggest the area.",
+    )
+    is_active = models.BooleanField("in use", default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ServiceType(models.Model):
+    name = models.CharField(max_length=60, unique=True)
+    position = models.PositiveSmallIntegerField(
+        default=100, help_text="The lowest numbers come first on the phone."
+    )
+    is_active = models.BooleanField("in use", default=True)
+
+    class Meta:
+        ordering = ["position", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Partner(models.Model):
+    """Another organisation that receives referrals."""
+
+    name = models.CharField(max_length=100, unique=True)
+    is_active = models.BooleanField("in use", default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
 
 
 def code_step(secret: str, code: str) -> int | None:

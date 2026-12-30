@@ -12,8 +12,15 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from lantern.organization.access import StaffRequest, allow
-from lantern.organization.forms import ProgramForm, UserForm, memberships_formset
-from lantern.organization.models import OfficeRole, Program, User
+from lantern.organization.forms import (
+    AreaForm,
+    PartnerForm,
+    ProgramForm,
+    ServiceTypeForm,
+    UserForm,
+    memberships_formset,
+)
+from lantern.organization.models import Area, OfficeRole, Partner, Program, ServiceType, User
 
 only_administrators = allow(OfficeRole.ADMINISTRATOR)
 
@@ -28,6 +35,9 @@ class Listing:
 
 LISTINGS = {
     "programs": Listing("Programs", "program", Program, ProgramForm),
+    "areas": Listing("Areas", "area", Area, AreaForm),
+    "services": Listing("Types of service", "type of service", ServiceType, ServiceTypeForm),
+    "partners": Listing("Partner organisations", "partner", Partner, PartnerForm),
 }
 
 
