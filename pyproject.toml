@@ -18,6 +18,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "django-stubs==6.1.4",
+    "hypothesis==6.179.0", # looks for the cases nobody thinks of
     "import-linter==2.18",
     "mypy==2.5.0",
     "pytest==9.2.0",
