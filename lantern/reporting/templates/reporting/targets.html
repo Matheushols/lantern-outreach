@@ -1,0 +1,12 @@
+{% extends "organization/base.html" %}
+{% block title %}Contract targets{% endblock %}
+{% block content %}
+<div class="row spread"><h1>Contract targets</h1>{% if "program_manager" in user.roles %}<a class="button" href="{% url 'new-target' %}">New target</a>{% endif %}</div>
+{% include "reporting/progress.html" %}
+<h2>Measures</h2>
+<ul class="plain card">
+  {% for measure in measures %}<li>{{ measure }} <span class="soft">{{ measure.get_kind_display }}{% if measure.service %}, {{ measure.service }}{% endif %}{% if measure.area %}, {{ measure.area }}{% endif %}{% if measure.outcome %}, {{ measure.outcome }}{% endif %}</span></li>
+  {% empty %}<li>None yet. A target needs one.</li>{% endfor %}
+</ul>
+{% if "program_manager" in user.roles %}<a class="button quiet" href="{% url 'new-measure' %}">New measure</a>{% endif %}
+{% endblock %}

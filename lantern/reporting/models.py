@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+from datetime import date
+
+from django.db import models
+
+from lantern.organization.models import Area, OutcomeType, Program, ServiceType
+from lantern.reporting.choices import MeasureKind
+
+
+class Measure(models.Model):
+    """What is counted, with a name that funders and staff recognise."""
+
+    name = models.CharField(max_length=100, unique=True)
+    kind = models.CharField("what it counts", max_length=20, choices=MeasureKind)
+    service = models.ForeignKey(ServiceType, models.PROTECT, null=True, blank=True)
+    area = models.ForeignKey(Area, models.PROTECT, null=True, blank=True)
+    outcome = models.ForeignKey(OutcomeType, models.PROTECT, null=True, blank=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ContractTarget(models.Model):
+    """What a program promised to reach."""
+
+    name = models.CharField(max_length=100, help_text="For example, the funder and the quarter.")
+    program = models.ForeignKey(Program, models.PROTECT, related_name="targets")
+    measure = models.ForeignKey(Measure, models.PROTECT)
+    target = models.PositiveIntegerField()
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+
+    class Meta:
+        ordering = ["-ends_on", "name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(ends_on__gte=models.F("starts_on")),
+                name="target_ends_after_it_starts",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(target__gt=0), name="target_is_more_than_zero"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def runs_on(self, day: date) -> bool:
+        return self.starts_on <= day <= self.ends_on

@@ -1,0 +1,15 @@
+<div class="scroll"><table>
+  <thead><tr><th scope="col">Target</th><th scope="col">Program</th><th scope="col">Period</th><th scope="col" class="number">Reached</th><th scope="col" class="number">Target</th><th scope="col">Progress</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr>
+    <td>{% if "program_manager" in user.roles %}<a href="{% url 'target' row.target.pk %}">{{ row.target }}</a>{% else %}{{ row.target }}{% endif %}<br><span class="soft">{{ row.target.measure }}</span></td>
+    <td>{{ row.target.program }}</td>
+    <td>{{ row.target.starts_on|date:"j M" }} to {{ row.target.ends_on|date:"j M Y" }}</td>
+    <td class="number">{{ row.reached }}</td><td class="number">{{ row.target.target }}</td>
+    <td><progress max="{{ row.target.target }}" value="{{ row.reached }}" aria-label="Progress of {{ row.target }}"></progress> {{ row.percent }}%</td>
+  </tr>
+  {% empty %}<tr><td colspan="6">No targets.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

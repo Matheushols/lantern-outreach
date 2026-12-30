@@ -72,6 +72,11 @@ ALLOWED: dict[str, set[str]] = {
     "refer": MANAGERS,
     "update-referral": MANAGERS,
     "change-state": MANAGERS,
+    # Reports
+    "targets": MANAGERS,
+    "new-target": MANAGER,
+    "target": MANAGER,
+    "new-measure": MANAGER,
 }
 
 VALUES = {"kind": "areas", "encounter": uuid.UUID(int=0)}

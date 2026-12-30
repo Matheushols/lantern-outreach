@@ -7,6 +7,7 @@ from lantern.organization import administration, audit, shifts
 from lantern.organization import views as organization
 from lantern.outreach import field, phones, review, sync
 from lantern.outreach import views as outreach
+from lantern.reporting import views as reporting
 
 urlpatterns = [
     path("health/", organization.health, name="health"),
@@ -81,6 +82,10 @@ urlpatterns = [
     path("cases/<int:pk>/refer/", casework.refer, name="refer"),
     path("referrals/<int:pk>/", casework.update_referral, name="update-referral"),
     path("cases/<int:pk>/state/", casework.change_state, name="change-state"),
+    path("targets/", reporting.targets, name="targets"),
+    path("targets/new/", reporting.target_details, name="new-target"),
+    path("targets/<int:pk>/", reporting.target_details, name="target"),
+    path("measures/new/", reporting.new_measure, name="new-measure"),
     path("phones/", phones.phones, name="phones"),
     path("phones/<uuid:pk>/", phones.block_phone, name="block-phone"),
     path("records-to-review/", review.rejected_records, name="rejected-records"),
