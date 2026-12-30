@@ -37,6 +37,8 @@ export async function postRecords(records: SealedEncounter[]): Promise<Map<strin
     method: "POST",
     headers: { "Content-Type": "application/json", "X-CSRFToken": token },
     body: JSON.stringify({
+      // The server compares it with its own clock (section 8.5).
+      sentAt: new Date().toISOString(),
       records: records.map(({ id, iv, content, wrappedKey }) => ({ id, iv, content, wrappedKey })),
     }),
     redirect: "manual",

@@ -6,7 +6,7 @@ import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from django.db import transaction
@@ -71,6 +71,8 @@ class EncounterData:
             )
         except (KeyError, TypeError, ValueError, AttributeError) as error:
             raise InvalidContent("Incomplete or malformed content") from error
+        if not 2000 < data.recorded_at.year < 2200:
+            raise InvalidContent("The time is not possible")
         if data.recorded_at.tzinfo is None:
             raise InvalidContent("The time has no time zone")
         if len(services) != len(content["services"]):
@@ -109,14 +111,15 @@ class EncounterData:
         return hashlib.sha256(json.dumps(content).encode()).hexdigest()
 
     @transaction.atomic
-    def save(self) -> Encounter:
+    def save(self, clock_correction: timedelta = timedelta()) -> Encounter:
         """Stores the encounter and its services. Fails if the identifier already exists."""
         encounter = Encounter.objects.create(
             id=self.id,
             shift_id=self.shift_id,
             area_id=self.area_id,
             recorded_by_id=self.recorded_by_id,
-            recorded_at=self.recorded_at,
+            recorded_at=self.recorded_at + clock_correction,
+            phone_recorded_at=self.recorded_at if clock_correction else None,
             content_hash=self.content_hash,
             note=self.note,
             client_hint=self.client_hint,

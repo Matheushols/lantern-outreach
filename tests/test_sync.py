@@ -1,8 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 
 import pytest
 from django.db import connection
 from django.test import Client
+from django.utils import timezone
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
@@ -14,9 +16,8 @@ from tests.conftest import Browser, ContentFactory, StaffFactory, seal
 
 
 def send(browser: Client, *records: object, **extra: object) -> dict[str, str]:
-    response = browser.post(
-        "/api/sync", {"records": records, **extra}, content_type="application/json"
-    )
+    body = {"records": records, "sentAt": timezone.now().isoformat(), **extra}
+    response = browser.post("/api/sync", body, content_type="application/json")
     assert response.status_code == 200, response.text
     return {result["id"]: result["status"] for result in response.json()["results"]}
 
@@ -97,7 +98,9 @@ def test_a_correction_does_not_disturb_a_late_repetition(
     assert Encounter.objects.get().note == "corrected"
 
 
-@pytest.mark.parametrize("body", ["", "[]", "{}", '{"records": [1]}', '{"records": 5}'])
+@pytest.mark.parametrize(
+    "body", ["", "[]", "{}", '{"records": [1]}', '{"records": 5}', '{"records": []}']
+)
 def test_malformed_requests(signed_in: Browser, worker: User, body: str) -> None:
     response = signed_in(worker).post("/api/sync", body, content_type="application/json")
     assert response.status_code == 400
@@ -132,3 +135,31 @@ def test_f04_a_swapped_record_is_kept_for_review(
     first["id"] = second["id"]
     assert send(signed_in(worker), first) == {second["id"]: "rejected"}
     assert not Encounter.objects.exists()
+
+
+def test_f10_a_wrong_clock_is_corrected_and_both_times_are_kept(
+    signed_in: Browser, worker: User, content: ContentFactory
+) -> None:
+    now, wrong = timezone.now(), timedelta(hours=3)
+    on_the_phone = now - timedelta(minutes=30) + wrong
+    record = seal(content(recordedAt=on_the_phone.isoformat()))
+    for sent_later in (timedelta(), timedelta(seconds=9)):
+        sent_at = (now + wrong - sent_later).isoformat()
+        assert set(send(signed_in(worker), record, sentAt=sent_at).values()) == {"saved"}
+    saved = Encounter.objects.get()
+    assert abs(saved.recorded_at - (now - timedelta(minutes=30))) < timedelta(seconds=30)
+    assert saved.phone_recorded_at == on_the_phone
+
+
+def test_a_small_difference_between_clocks_is_left_alone(
+    signed_in: Browser, worker: User, content: ContentFactory
+) -> None:
+    record = content()
+    send(
+        signed_in(worker),
+        seal(record),
+        sentAt=(timezone.now() + timedelta(minutes=4)).isoformat(),
+    )
+    saved = Encounter.objects.get()
+    assert saved.recorded_at == datetime.fromisoformat(str(record["recordedAt"]))
+    assert saved.phone_recorded_at is None

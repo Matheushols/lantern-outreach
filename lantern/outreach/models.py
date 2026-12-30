@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.db import models
@@ -29,6 +29,8 @@ class Encounter(models.Model):
     area = models.ForeignKey(Area, models.PROTECT)
     recorded_by = models.ForeignKey(User, models.PROTECT, related_name="encounters")
     recorded_at = models.DateTimeField()
+    # The time shown by the phone, when its clock was wrong and `recorded_at` was corrected.
+    phone_recorded_at = models.DateTimeField(null=True, blank=True)
     received_at = models.DateTimeField(default=timezone.now)
     content_hash = models.CharField(max_length=64)
     note = models.CharField(max_length=500, blank=True)
@@ -98,6 +100,7 @@ class RejectedRecord(models.Model):
         SEPARATE = "separate", "Saved as a separate encounter"
         DISCARDED = "discarded", "Discarded"
 
+    clock_correction = models.DurationField(default=timedelta)
     record_id = models.CharField(max_length=36)
     author = models.ForeignKey(User, models.PROTECT, related_name="+")
     envelope = models.JSONField()  # emptied once the record is settled

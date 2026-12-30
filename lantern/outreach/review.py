@@ -54,10 +54,10 @@ def rejected_record(request: StaffRequest, pk: int) -> HttpResponse:
         settlement = request.POST.get("settlement")
         try:
             if settlement == Settlement.SAVED and data:
-                store(data, record.author)
+                store(data, record.author, record.clock_correction)
             elif settlement == Settlement.SEPARATE and data:
                 other = uuid5(data.id, record.envelope_hash)
-                store(replace(data, id=other), record.author)
+                store(replace(data, id=other), record.author, record.clock_correction)
             elif settlement != Settlement.DISCARDED:
                 raise InvalidContent("The record could not be opened")
         except InvalidContent as problem:
