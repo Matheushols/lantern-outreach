@@ -7,7 +7,7 @@ const output = "../lantern/outreach/static/field";
 await rm(output, { recursive: true, force: true });
 await cp("public", output, { recursive: true });
 await build({
-  entryPoints: { app: "src/main.ts" },
+  entryPoints: { app: "src/main.ts", "service-worker": "src/service-worker.ts" },
   outdir: output,
   bundle: true,
   minify: true,

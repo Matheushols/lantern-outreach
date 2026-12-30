@@ -1,3 +1,5 @@
+import { run } from "./queue/database.ts";
+
 /** What the phone needs to know before going out. It has nothing about clients. */
 export interface FieldData {
   user: { id: number; name: string };
@@ -32,5 +34,12 @@ export async function loadFieldData(): Promise<Loaded> {
   }
   if (response.status === 401 || response.type === "opaqueredirect") return { state: "signed-out" };
   if (!response.ok) return { state: "offline" };
-  return { state: "ready", data: (await response.json()) as FieldData };
+  const data = (await response.json()) as FieldData;
+  await run("settings", "readwrite", (store) => store.put(data, "field-data"));
+  return { state: "ready", data };
+}
+
+/** The lists of the last time there was a connection. */
+export function savedFieldData(): Promise<FieldData | undefined> {
+  return run<FieldData | undefined>("settings", "readonly", (store) => store.get("field-data"));
 }

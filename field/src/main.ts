@@ -1,6 +1,6 @@
 import { suggestArea } from "./areas/suggest-area.ts";
 import type { Encounter } from "./encounter.ts";
-import { type FieldData, loadFieldData } from "./field-data.ts";
+import { type FieldData, loadFieldData, savedFieldData } from "./field-data.ts";
 import { EncounterForm } from "./form/form.ts";
 import { part } from "./page.ts";
 
@@ -24,6 +24,7 @@ const form = new EncounterForm(async (given) => {
 
 function show(data: FieldData): void {
   current = data;
+  part("user").textContent = data.user.name;
   part("no-shift").hidden = data.shifts.length > 0;
   part("shift").replaceChildren(
     ...data.shifts.map((shift) => new Option(shift.name, String(shift.id))),
@@ -38,6 +39,14 @@ async function lookAround(): Promise<void> {
 }
 
 async function start(): Promise<void> {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/field/service-worker.js", { scope: "/field/" }).catch(() => {
+      part("no-offline").hidden = false;
+    });
+  }
+  // The app opens at once with what it has, even if the session ended in the middle of a shift.
+  const saved = await savedFieldData();
+  if (saved) show(saved);
   const loaded = await loadFieldData();
   part("sign-in").hidden = loaded.state !== "signed-out";
   if (loaded.state === "ready") show(loaded.data);

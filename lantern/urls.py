@@ -33,6 +33,7 @@ urlpatterns = [
     path("shifts/<int:pk>/end/", shifts.end_shift, name="end-shift"),
     path("access-log/", audit.access_log, name="access-log"),
     path("field/", field.field_app, name="field"),
+    path("field/service-worker.js", field.service_worker, name="service-worker"),
     path("api/field", field.field_data, name="field-data"),
     path("shifts/<int:pk>/", outreach.shift_details, name="shift"),
     path("encounters/<uuid:pk>/", outreach.encounter_details, name="encounter"),

@@ -6,17 +6,20 @@
   <meta name="theme-color" content="#0f1d21">
   <title>Lantern field</title>
   <link rel="icon" href="{% static 'organization/icon.svg' %}">
+  <link rel="manifest" href="{% static 'field/manifest.webmanifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'field/icon-192.png' %}">
   <link rel="stylesheet" href="{% static 'field/app.css' %}">
   <script type="module" src="{% static 'field/app.js' %}"></script>
 </head>
 <body>
 {# This page is the same for everyone: it stays on the phone, so it holds nothing about anyone. #}
 <header>
-  <h1>Lantern</h1>
+  <h1>Lantern <span id="user" class="soft"></span></h1>
   <p id="status" class="soft" role="status"></p>
 </header>
 <main>
   <div id="sign-in" class="notice" hidden><p>Sign in to continue.</p><p><a href="{% url 'sign-in' %}?next={% url 'field' %}">Sign in</a></p></div>
+  <div id="no-offline" class="notice" hidden><p>This browser cannot keep the app. It will not open without a connection.</p></div>
   <div id="no-shift" class="notice" hidden><p>You are not in an open shift.</p><p><a href="{% url 'shifts' %}">Start or join a shift</a></p></div>
   <form id="encounter" autocomplete="off" hidden>
     <label class="field">Shift <select id="shift" name="shift"></select></label>
